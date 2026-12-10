@@ -24,7 +24,7 @@ async function icon(Comp, color = "FFFFFF") {
 function newDeck(title) {
   const pres = new pptxgen();
   pres.layout = "LAYOUT_WIDE";            // 13.33 x 7.5 in
-  pres.title = title; pres.author = "Marico AI Sales Agent team"; pres.company = "Marico AI Sales Agent";
+  pres.title = title; pres.author = "Giridharan P"; pres.company = "Marico AI Sales Agent";
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
   const C = pres.SchemeColor;
   pres.defineSlideMaster({
@@ -74,6 +74,10 @@ async function solutionDeck() {
   let s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "Solution" });
   s.addText("Marico AI Sales Agent", { placeholder: "title" });
   s.addText("An AI telecaller that phones every General Trade retailer in their own language, recommends what to reorder, and books a verified order with their distributor", { placeholder: "body" });
+  text(s, [
+    { text: "Giridharan P", options: { bold: true, color: HEX.lt1 } },
+    { text: "   \u00b7   Roll No. 2025201030   \u00b7   MTech CSE, PG2", options: { color: HEX.lt1 } },
+  ], { x: 0.7, y: 3.95, w: 11.0, h: 0.4, fontSize: 16, objectName: "Author" });
   const stats = [["11", "languages, incl. English, in speech and text"], ["19", "guarded tools: the only way the agent can act"], ["56/56", "test call scenarios pass, incl. 20 regional-language calls"], ["2", "agent modes: offline rule engine and LLM agent"]];
   stats.forEach(([v, l], i) => {
     const x = 0.7 + i * 3.0;
@@ -215,7 +219,8 @@ async function scaleDeck() {
   // 1. sizing
   let s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Scalability" });
   s.addText("Scaling to 5 lakh retailers: what it takes", { placeholder: "title" });
-  text(s, "Sized for the worst case: every one of 5 lakh retailers called on the same day", { x: 0.6, y: 1.2, w: 12, h: 0.4, fontSize: 15, italic: true, color: C.accent4, objectName: "Sizing note" });
+  text(s, "Sized for the worst case: every one of 5 lakh retailers called on the same day", { x: 0.6, y: 1.2, w: 7.6, h: 0.4, fontSize: 15, italic: true, color: C.accent4, objectName: "Sizing note" });
+  text(s, "Giridharan P \u00b7 2025201030 \u00b7 MTech CSE, PG2", { x: 8.2, y: 1.23, w: 4.5, h: 0.4, fontSize: 13, bold: true, color: C.text2, align: "right", objectName: "Author" });
   const big = [
     ["~4,550", "peak concurrent calls", "40% of retailers want 17:00–19:00; includes retries"],
     ["~9 lakh", "voice minutes a day", "about 1.8 minutes per call"],

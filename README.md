@@ -1,5 +1,7 @@
 # Marico AI Telecalling Agent: Build Challenge Submission
 
+**Author:** Giridharan P · Roll No. 2025201030 · MTech CSE, PG2
+
 A working prototype of an AI sales agent that calls a General Trade retailer, verifies who it is
 speaking to, recommends products from purchase history, checks distributor stock, understands
 colloquial speech in **all 10 languages in the data** (Hindi, Tamil, Telugu, Kannada, Malayalam,
