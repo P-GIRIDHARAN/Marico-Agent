@@ -107,8 +107,8 @@ outputs/            generated records (orders/ has one JSON per order; orders_om
 
 | Item | File |
 |---|---|
-| Solution presentation (5 slides: architecture, stack, integrations) | `submission/Marico_AI_Sales_Agent_Solution.pdf` (+ `.pptx`) |
-| Scalability approach (3 slides: pilot to 5 lakh retailers) | `submission/Marico_AI_Sales_Agent_Scalability.pdf` (+ `.pptx`) |
+| Solution presentation (cover + 5 slides: architecture, stack, integrations) | `submission/Marico_AI_Sales_Agent_Solution.pdf` (+ `.pptx`) |
+| Scalability approach (cover + 3 slides: pilot to 5 lakh retailers) | `submission/Marico_AI_Sales_Agent_Scalability.pdf` (+ `.pptx`) |
 | Working prototype and source code | this repository |
 
 ## Deliverables map

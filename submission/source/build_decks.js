@@ -32,14 +32,14 @@ function newDeck(title) {
     objects: [
       { placeholder: { options: { name: "title", type: "title", x: 0.7, y: 1.5, w: 11.9, h: 1.3, fontSize: 44, bold: true, color: C.background1, fontFace: THEME.headFontFace, valign: "bottom", align: "left", margin: 0 }, text: "" } },
       { placeholder: { options: { name: "body", type: "body", x: 0.7, y: 2.95, w: 11.0, h: 1.1, fontSize: 20, color: C.accent5, valign: "top", margin: 0 }, text: "" } },
-      { text: { text: "Marico AI Sales Agent · Build Challenge", options: { x: 0.7, y: 6.85, w: 8, h: 0.35, fontSize: 11, color: C.accent5, margin: 0 } } },
+      { text: { text: "Giridharan P \u00b7 2025201030 \u00b7 MTech CSE, PG2 \u00b7 Marico AI Sales Agent", options: { x: 0.7, y: 6.85, w: 10, h: 0.35, fontSize: 11, color: C.accent5, margin: 0 } } },
     ],
   });
   pres.defineSlideMaster({
     title: "CONTENT", background: { color: C.background1 },
     objects: [
       { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.85, fontSize: 32, bold: true, color: C.text2, fontFace: THEME.headFontFace, valign: "middle", align: "left", margin: 0 }, text: "" } },
-      { text: { text: "Marico AI Sales Agent · Build Challenge", options: { x: 0.6, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: C.accent4, margin: 0 } } },
+      { text: { text: "Giridharan P \u00b7 2025201030 \u00b7 MTech CSE, PG2 \u00b7 Marico AI Sales Agent", options: { x: 0.6, y: 7.0, w: 10, h: 0.3, fontSize: 10, color: C.accent4, margin: 0 } } },
     ],
     slideNumber: { x: 12.2, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: HEX.accent4, align: "right" },
   });
@@ -63,6 +63,20 @@ function link(slide, pres, C, ax, ay, bx, by, name) {
   slide.addShape(pres.shapes.LINE, { x: L[0], y: Math.min(L[1], R[1]), w: R[0] - L[0], h: Math.abs(R[1] - L[1]), flipV: L[1] > R[1],
     line: { color: C.accent5, width: 1.5 }, objectName: name });
 }
+async function cover(pres, C, section, deckName, covers) {
+  const s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: section });
+  await iconCircle(s, pres, C, fa.FaRobot, 0.7, 0.75, 0.85, C.accent1, "Agent");
+  s.addText("Marico AI Sales Agent", { placeholder: "title" });
+  s.addText([{ text: deckName, options: { bold: true, breakLine: true } }, { text: covers }], { placeholder: "body" });
+  card(s, pres, C, 0.7, 4.5, 5.6, 1.85, "Author card", "0B4A3B");
+  text(s, "Giridharan P", { x: 1.0, y: 4.7, w: 5.1, h: 0.55, fontSize: 26, bold: true, color: C.background1, fontFace: THEME.headFontFace, objectName: "Author name" });
+  text(s, [
+    { text: "Roll No. 2025201030", options: { breakLine: true } },
+    { text: "MTech CSE, PG2" },
+  ], { x: 1.0, y: 5.3, w: 5.1, h: 0.9, fontSize: 17, color: C.accent5, paraSpaceAfter: 4, objectName: "Author details" });
+  text(s, "Build Challenge submission", { x: 6.8, y: 5.95, w: 5.8, h: 0.4, fontSize: 14, color: C.accent5, align: "right", objectName: "Submission label" });
+  return s;
+}
 function text(slide, str, o) { slide.addText(str, { isTextBox: true, margin: 0, valign: "top", ...o }); }
 
 // ================================================================ SOLUTION PRESENTATION (5 slides)
@@ -70,14 +84,11 @@ async function solutionDeck() {
   const { pres, C } = newDeck("Marico AI Sales Agent: Solution");
   pres.addSection({ title: "Solution" });
 
-  // 1. title + what it is
+  await cover(pres, C, "Solution", "Solution Presentation", "Solution architecture, technology stack and key integrations");
+  // 1. what it is
   let s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "Solution" });
-  s.addText("Marico AI Sales Agent", { placeholder: "title" });
+  s.addText("What we built", { placeholder: "title" });
   s.addText("An AI telecaller that phones every General Trade retailer in their own language, recommends what to reorder, and books a verified order with their distributor", { placeholder: "body" });
-  text(s, [
-    { text: "Giridharan P", options: { bold: true, color: HEX.lt1 } },
-    { text: "   \u00b7   Roll No. 2025201030   \u00b7   MTech CSE, PG2", options: { color: HEX.lt1 } },
-  ], { x: 0.7, y: 3.95, w: 11.0, h: 0.4, fontSize: 16, objectName: "Author" });
   const stats = [["11", "languages, incl. English, in speech and text"], ["19", "guarded tools: the only way the agent can act"], ["56/56", "test call scenarios pass, incl. 20 regional-language calls"], ["2", "agent modes: offline rule engine and LLM agent"]];
   stats.forEach(([v, l], i) => {
     const x = 0.7 + i * 3.0;
@@ -216,11 +227,11 @@ async function scaleDeck() {
   const { pres, C } = newDeck("Marico AI Sales Agent: Scalability Approach");
   pres.addSection({ title: "Scalability" });
 
+  await cover(pres, C, "Scalability", "Scalability Approach", "From a pilot to 5 lakh retailers across geographies and languages");
   // 1. sizing
   let s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Scalability" });
   s.addText("Scaling to 5 lakh retailers: what it takes", { placeholder: "title" });
-  text(s, "Sized for the worst case: every one of 5 lakh retailers called on the same day", { x: 0.6, y: 1.2, w: 7.6, h: 0.4, fontSize: 15, italic: true, color: C.accent4, objectName: "Sizing note" });
-  text(s, "Giridharan P \u00b7 2025201030 \u00b7 MTech CSE, PG2", { x: 8.2, y: 1.23, w: 4.5, h: 0.4, fontSize: 13, bold: true, color: C.text2, align: "right", objectName: "Author" });
+  text(s, "Sized for the worst case: every one of 5 lakh retailers called on the same day", { x: 0.6, y: 1.2, w: 12, h: 0.4, fontSize: 15, italic: true, color: C.accent4, objectName: "Sizing note" });
   const big = [
     ["~4,550", "peak concurrent calls", "40% of retailers want 17:00–19:00; includes retries"],
     ["~9 lakh", "voice minutes a day", "about 1.8 minutes per call"],
