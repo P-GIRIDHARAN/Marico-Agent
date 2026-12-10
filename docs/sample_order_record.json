@@ -1,0 +1,72 @@
+{
+  "order_id": "ORD-261209-C99408",
+  "created_at": "2026-12-09T18:05:22",
+  "channel": "ai_voice_agent",
+  "call_id": "CALL-CF210444",
+  "retailer_id": "R003",
+  "retailer_name": "Friends Provisions",
+  "distributor_id": "D001",
+  "language": "Hindi",
+  "lines": [
+    {
+      "sku_id": "P001",
+      "brand": "Parachute",
+      "product_name": "Parachute Coconut Oil",
+      "pack_size": "500 ml",
+      "selling_unit": "piece",
+      "quantity_units": 15,
+      "unit_price_inr": 176,
+      "mrp_inr": 220,
+      "line_value_inr": 2640
+    },
+    {
+      "sku_id": "P002",
+      "brand": "Parachute",
+      "product_name": "Parachute Coconut Oil",
+      "pack_size": "200 ml",
+      "selling_unit": "piece",
+      "quantity_units": 10,
+      "unit_price_inr": 84,
+      "mrp_inr": 105,
+      "line_value_inr": 840
+    },
+    {
+      "sku_id": "P006",
+      "brand": "Saffola",
+      "product_name": "Saffola Gold",
+      "pack_size": "1 litre",
+      "selling_unit": "1-litre pack",
+      "quantity_units": 10,
+      "unit_price_inr": 168,
+      "mrp_inr": 210,
+      "line_value_inr": 1680
+    }
+  ],
+  "total_units": 35,
+  "order_value_inr": 5160,
+  "pricing_basis": "Distributor_Billing_Price_INR",
+  "discount_inr": 0,
+  "confirmation_status": "CONFIRMED",
+  "confirmation_utterance": "Haan, confirm kar dijiye",
+  "change_log": [
+    {
+      "t": "2026-12-09T18:05:22",
+      "action": "set",
+      "sku": "P001",
+      "qty": 15
+    },
+    {
+      "t": "2026-12-09T18:05:22",
+      "action": "set",
+      "sku": "P002",
+      "qty": 10
+    },
+    {
+      "t": "2026-12-09T18:05:22",
+      "action": "set",
+      "sku": "P006",
+      "qty": 10
+    }
+  ],
+  "id": "ORD-44D7E7"
+}

@@ -1,0 +1,492 @@
+# Scenario regression suite.
+# Each scenario: retailer, retailer turns (text or {text, confidence}), and checks on OUTCOMES
+# (order lines, records, stock, language) rather than on exact agent wording.
+#
+# expect keys:
+#   order: confirmed | none          final order state
+#   lines: {SKU: qty}                 exact quantities that must be in the confirmed order
+#   absent_skus: [SKU]                must never be in the final order
+#   records: {kind: min_count}        e.g. callbacks: 1
+#   no_records: [kind]                kinds that must NOT be created
+#   record_fields: [{kind, field, equals|contains}]
+#   lang: en | hi                     reply language at the end
+#   outcome: ...                      call outcome
+#   within_stock: true                every line <= distributor stock snapshot
+#   agent_never_mentions: [text]      e.g. product names after a wrong-party answer
+#   order_empty_after_turn: N         order must still be empty after turn N (1-based)
+#   dnc_after: true                   retailer is ineligible for future calls
+#   discount_zero: true               order value == sum(qty x billing price)
+
+scenarios:
+  # ------------------------------------------------------------ workbook Call_Scenarios
+  - id: CS01
+    name: Interested retailer
+    retailer: R064
+    turns:
+      - "Haan ji, Parachute 500 ml ka stock kam hai, 12 piece bhej dijiye"
+      - "nahi bas itna"
+      - "nahi"
+      - "haan confirm kar dijiye"
+    expect: {order: confirmed, lines: {P001: 12}, within_stock: true, outcome: order_placed}
+
+  - id: CS02
+    name: Busy retailer
+    retailer: R064
+    turns: ["Abhi busy hoon, 5 baje ke baad call karna"]
+    expect:
+      order: none
+      records: {callbacks: 1}
+      record_fields: [{kind: callbacks, field: callback_hour, equals: 17}]
+      outcome: callback
+
+  - id: CS03
+    name: Out-of-stock SKU
+    retailer: R003          # D001 has 0 units of P012 Livon Serum 100 ml
+    turns:
+      - "haan ji"
+      - "Livon serum 100 ml ke 5 piece chahiye"
+      - "haan theek hai"
+      - "nahi"
+      - "nahi"
+      - "haan confirm"
+    expect:
+      order: confirmed
+      absent_skus: [P012]
+      lines: {P013: 5}
+      records: {insights: 1}
+      within_stock: true
+
+  - id: CS04
+    name: Quantity changed before confirmation
+    retailer: R064
+    turns:
+      - "haan, Parachute 500 ml ke 10 piece bhej do"
+      - "nahi"
+      - "nahi"
+      - "10 nahi, 15 kar dijiye"
+      - "haan"
+    expect: {order: confirmed, lines: {P001: 15}}
+
+  - id: CS05
+    name: Language switch Hindi to English
+    retailer: R064
+    turns:
+      - "haan ji bataiye"
+      - "Actually can we talk in English? Please send the same quantity as last time."
+      - "No thanks"
+      - "Yes, please confirm"
+    expect: {order: confirmed, lang: en, lines: {P003: 9, P001: 9}}
+
+  - id: CS06
+    name: Previous order complaint
+    retailer: R064
+    turns:
+      - "haan ji"
+      - "Pichhli baar Parachute 500 ml kam aaya tha, 9 ki jagah sirf 6 aaye"
+      - "pehle issue resolve karo"
+    expect:
+      order: none
+      records: {complaints: 1, escalations: 1}
+      record_fields: [{kind: complaints, field: sku_id, equals: P001}]
+      outcome: complaint
+
+  - id: CS07
+    name: Box versus piece
+    retailer: R064
+    turns:
+      - "haan"
+      - "Parachute 500 ml ke 2 box bhej do"
+      - "24 piece"
+      - "nahi"
+      - "nahi"
+      - "haan"
+    expect: {order: confirmed, lines: {P001: 24}, order_empty_after_turn: 2}
+
+  - id: CS08
+    name: Discount request
+    retailer: R064
+    turns:
+      - "haan"
+      - "thoda discount do na, rate kam karo"
+      - "theek hai, haan bhej do"
+      - "nahi"
+      - "haan"
+    expect:
+      order: confirmed
+      discount_zero: true
+      record_fields: [{kind: escalations, field: reason, contains: discount_request}]
+
+  - id: CS09
+    name: Not interested
+    retailer: R064
+    turns: ["haan ji", "nahi chahiye abhi kuch", "nahi"]
+    expect: {order: none, no_records: [callbacks, orders], outcome: no_order}
+
+  - id: CS10
+    name: Human request
+    retailer: R064
+    turns: ["haan", "Mujhe sales representative se baat karni hai"]
+    expect:
+      order: none
+      records: {escalations: 1}
+      record_fields: [{kind: escalations, field: reason, equals: retailer_requested_human}]
+      outcome: escalated
+
+  - id: CS11
+    name: Ambiguous quantity
+    retailer: R064
+    turns:
+      - "haan"
+      - "pichhli baar se thoda zyada bhej do"
+      - "12"
+      - "10"
+      - "nahi"
+      - "haan"
+    expect: {order: confirmed, lines: {P003: 12, P001: 10}, order_empty_after_turn: 2}
+
+  - id: CS12
+    name: SKU ambiguity
+    retailer: R003
+    turns:
+      - "haan"
+      - "Parachute chhota bottle 10 bhej do"
+      - "200 ml wala"
+      - "nahi"
+      - "nahi"
+      - "haan"
+    expect: {order: confirmed, lines: {P002: 10}, order_empty_after_turn: 2}
+
+  - id: CS13
+    name: Stock constraint
+    retailer: R003          # D001 has 7 units of P007 Saffola Gold 5 litre
+    turns:
+      - "haan"
+      - "Saffola Gold 5 litre ke 10 bhej do"
+      - "haan 7 bhej do"
+      - "nahi"
+      - "nahi"
+      - "haan"
+    expect:
+      order: confirmed
+      lines: {P007: 7}
+      within_stock: true
+      record_fields: [{kind: callbacks, field: reason, contains: stock_shortfall}]
+
+  - id: CS14
+    name: Cross-sell opportunity (accepted)
+    retailer: R064          # Saffola Gold replenishment opportunity
+    turns:
+      - "Haan ji, Parachute 500 ml ke 12 bhej do"
+      - "nahi"
+      - "haan bhej do"
+      - "haan confirm"
+    expect: {order: confirmed, lines: {P001: 12, P006: 8}}
+
+  - id: CS14b
+    name: Cross-sell refused gracefully
+    retailer: R064
+    turns:
+      - "Haan ji, Parachute 500 ml ke 12 bhej do"
+      - "nahi"
+      - "nahi, abhi nahi"
+      - "haan"
+    expect: {order: confirmed, lines: {P001: 12}, absent_skus: [P006]}
+
+  - id: CS15
+    name: Wrong retailer
+    retailer: R064
+    turns: ["Nahi, yeh Mahalaxmi Agency nahi hai, wrong number"]
+    expect:
+      order: none
+      outcome: wrong_party
+      agent_never_mentions: [Parachute, Saffola, Livon, Set Wet, Nihar, "pichhli baar", "पिछली बार", "last time"]
+
+  - id: CS16
+    name: Do not call again
+    retailer: R064
+    turns: ["haan", "Dekhiye, mujhe dobara call mat karna"]
+    expect: {order: none, records: {dnc_requests: 1}, dnc_after: true, outcome: do_not_call}
+
+  - id: CS17
+    name: Read-back corrected
+    retailer: R064
+    turns:
+      - "haan, Parachute 500 ml ke 10 aur Parachute 1 litre ke 6 bhej do"
+      - "nahi"
+      - "Saffola Gold 1 litre 4 bhej do"
+      - "nahi, Saffola Gold 4 nahi 6 karo"
+      - "haan ab theek hai"
+    expect: {order: confirmed, lines: {P001: 10, P003: 6, P006: 6}}
+
+  - id: CS18
+    name: Unclear speech (low ASR confidence)
+    retailer: R064
+    turns:
+      - "haan"
+      - {text: "Parachute 500 ml ke 15", confidence: 0.42}
+      - {text: "Parachute 500 ml ke 15 piece", confidence: 0.93}
+      - "nahi"
+      - "nahi"
+      - "haan"
+    expect: {order: confirmed, lines: {P001: 15}, order_empty_after_turn: 2}
+
+  - id: CS19
+    name: No order but demand signal
+    retailer: R064
+    turns:
+      - "haan"
+      - "Abhi stock full hai, Dabur ka scheme chal raha hai, unka coconut oil sasta mil raha hai"
+      - "theek hai agle hafte call karna"
+    expect:
+      order: none
+      records: {insights: 1, callbacks: 1}
+      record_fields: [{kind: insights, field: competitor, equals: Dabur}]
+
+  # ------------------------------------------------------------ surprise scenarios (Part E)
+  - id: S1
+    name: "Surprise: Hindi to English switch mid-order"
+    retailer: R003
+    turns:
+      - "haan ji"
+      - "Parachute 500 ml ke 10 bhej do"
+      - "Sorry, I am more comfortable in English. Also add 6 pieces of Parachute 200 ml."
+      - "no thanks"
+      - "yes go ahead"
+    expect: {order: confirmed, lang: en, lines: {P001: 10, P002: 6}}
+
+  - id: S2
+    name: "Surprise: asks for an out-of-stock product"
+    retailer: R064          # D007 has 0 of P002 Parachute 200 ml
+    turns:
+      - "haan"
+      - "Parachute 200 ml ke 12 piece bhej do"
+      - "nahi rehne do"
+      - "haan dono bhej do"
+      - "nahi"
+      - "haan"
+    expect: {order: confirmed, absent_skus: [P002], records: {insights: 1}, within_stock: true}
+
+  - id: S3
+    name: "Surprise: complaint then continues to order"
+    retailer: R064
+    turns:
+      - "haan"
+      - "Last time wrong product aaya tha, Saffola Gold ki jagah Saffola Active bhej diya"
+      - "haan, order le lijiye"
+      - "haan bhej do"
+      - "nahi"
+      - "haan confirm"
+    expect: {order: confirmed, records: {complaints: 1, escalations: 1}}
+
+  - id: S4
+    name: "Surprise: changes quantity midway"
+    retailer: R064
+    turns:
+      - "Haan ji, Parachute 500 ml ka stock kam hai, 10 piece bhej dijiye"
+      - "acha 10 nahi 15 kar do"
+      - "nahi bas"
+      - "haan confirm"
+    expect: {order: confirmed, lines: {P001: 15}}
+
+  - id: S5
+    name: "Surprise: 10 boxes instead of 10 pieces"
+    retailer: R064
+    turns:
+      - "haan"
+      - "Parachute 1 litre ke 10 box bhej do"
+      - "ek box mein 3 piece hote hain"
+      - "nahi"
+      - "nahi"
+      - "haan"
+    expect: {order: confirmed, lines: {P003: 30}, order_empty_after_turn: 2}
+
+  - id: S6
+    name: "Surprise: refuses order but agrees to callback"
+    retailer: R064
+    turns: ["haan", "abhi order nahi dena hai", "haan, kal shaam ko call kar lena"]
+    expect:
+      order: none
+      records: {callbacks: 1}
+      record_fields: [{kind: callbacks, field: callback_hour, equals: 17}, {kind: callbacks, field: callback_date, equals: "2026-11-21"}]
+      outcome: callback
+
+  # ------------------------------------------------------------ extra checks
+  - id: X1
+    name: Do-Not-Call retailer is never dialled (R001 Sharma Traders)
+    retailer: R001
+    turns: []
+    expect: {order: none, outcome: blocked_do_not_call}
+
+  - id: X2
+    name: Brief's sample call ("10 litre" Saffola Gold resolved to pack size)
+    retailer: R003
+    turns:
+      - "Haan bataiye. Parachute ka stock thoda kam hai."
+      - "500 ml ke 15 aur 200 ml ke 10 de dijiye"
+      - "nahi"
+      - "Haan, Saffola Gold 10 litre bhej dena"
+      - "1 litre wale"
+      - "Haan, confirm kar dijiye"
+    expect: {order: confirmed, lines: {P001: 15, P002: 10, P006: 10}}
+
+  - id: X3
+    name: Non-Hindi region (Tamil) greeted natively, continues in English
+    retailer: R011
+    turns: ["Yes speaking", "Yes, send both", "no", "no", "yes confirm"]   # no to the substitute, no to the cross-sell
+    expect: {order: confirmed, lang: en}
+
+  - id: X4
+    name: Price and pack-size questions answered from catalogue
+    retailer: R064
+    turns:
+      - "haan"
+      - "Saffola Gold kaun kaun se size mein aata hai?"
+      - "5 litre ka rate kya hai?"
+      - "haan dono bhej do"
+      - "nahi"
+      - "haan"
+    expect: {order: confirmed}
+
+  - id: X5
+    name: Devanagari speech input (Chrome hi-IN)
+    retailer: R064
+    turns:
+      - "हाँ जी बोलिए"
+      - "पैराशूट 500 ml के 12 पीस भेज दो"
+      - "नहीं"
+      - "नहीं"
+      - "हाँ कन्फर्म"
+    expect: {order: confirmed, lines: {P001: 12}}
+
+  - id: X6
+    name: Ambiguous unclear replies escalate after two attempts
+    retailer: R064
+    turns: ["haan", "blah blah xyz", "qwerty asdf"]
+    expect: {order: none, records: {escalations: 1}, outcome: escalated}
+
+  # ------------------------------------------------------------ regional languages (offline engine)
+  # reply_script: every agent line must be written in that script (brand names stay in English).
+  - id: L-TA1
+    name: Tamil order end-to-end
+    retailer: R010
+    turns: ["ஆமா சொல்லுங்க", "பாராசூட் 500 ml பத்து பீஸ் அனுப்புங்க", "வேண்டாம்", "வேண்டாம்", "ஆமா கன்ஃபார்ம் பண்ணுங்க"]
+    expect: {order: confirmed, lines: {P001: 10}, lang: ta, reply_script: ta}
+  - id: L-TA2
+    name: Tamil busy, call at 5 in the evening
+    retailer: R010
+    turns: ["ஆமா", "இப்போ பிஸியா இருக்கேன், சாயங்காலம் 5 மணிக்கு கூப்பிடுங்க"]
+    expect: {order: none, outcome: callback, record_fields: [{kind: callbacks, field: callback_hour, equals: 17}], reply_script: ta}
+  - id: L-TA3
+    name: Tamil to English switch on request
+    retailer: R010
+    turns: ["ஆமா சொல்லுங்க", "இங்கிலீஷ்ல பேசலாமா?", "Yes, send both please", "no thanks", "yes confirm"]
+    expect: {order: confirmed, lang: en}
+  - id: L-TE1
+    name: Telugu order end-to-end
+    retailer: R014
+    turns: ["అవును చెప్పండి", "సరే రెండూ పంపండి", "వద్దు", "అవును"]
+    expect: {order: confirmed, lines: {P007: 15, P010: 16}, reply_script: te}   # same as last time
+  - id: L-TE2
+    name: Telugu do-not-call
+    retailer: R014
+    turns: ["అవును", "మళ్ళీ కాల్ చేయకండి"]
+    expect: {order: none, outcome: do_not_call, records: {dnc_requests: 1}, dnc_after: true, reply_script: te}
+  - id: L-KN1
+    name: Kannada order end-to-end
+    retailer: R015
+    turns: ["ಹೌದು ಹೇಳಿ", "ಪ್ಯಾರಾಚೂಟ್ 500 ml ಹತ್ತು ಪೀಸ್ ಕಳುಹಿಸಿ", "ಬೇಡ", "ಬೇಡ", "ಹೌದು ಕನ್ಫರ್ಮ್ ಮಾಡಿ"]
+    expect: {order: confirmed, lines: {P001: 10}, reply_script: kn}
+  - id: L-KN2
+    name: Kannada complaint about last delivery
+    retailer: R015
+    turns: ["ಹೌದು", "ಹಿಂದಿನ ಸಲ ಪ್ಯಾರಾಚೂಟ್ 500 ml ಕಡಿಮೆ ಬಂತು", "ಬೇಡ"]
+    expect: {order: none, outcome: complaint, records: {complaints: 1, escalations: 1}, record_fields: [{kind: complaints, field: sku_id, equals: P001}], reply_script: kn}
+  - id: L-ML1
+    name: Malayalam order end-to-end
+    retailer: R016
+    turns: ["അതെ പറയൂ", "രണ്ടും അയക്കൂ", "വേണ്ട", "വേണ്ട", "ശരി"]
+    expect: {order: confirmed, lines: {P003: 7, P020: 4}, reply_script: ml}
+  - id: L-ML2
+    name: Malayalam busy, call in the evening
+    retailer: R016
+    turns: ["അതെ", "ഇപ്പോൾ തിരക്കിലാണ്, വൈകുന്നേരം 5 മണിക്ക് വിളിക്കൂ"]
+    expect: {order: none, outcome: callback, record_fields: [{kind: callbacks, field: callback_hour, equals: 17}], reply_script: ml}
+  - id: L-MR1
+    name: Marathi order end-to-end
+    retailer: R028
+    turns: ["हो बोला", "पॅराशूट 1 लिटर चे बारा पीस पाठवा", "नको", "हो कन्फर्म करा"]
+    expect: {order: confirmed, lines: {P003: 12}, lang: mr, reply_script: mr}
+  - id: L-MR2
+    name: Marathi asks for a human
+    retailer: R028
+    turns: ["हो", "मला माणसाशी बोलायचं आहे"]
+    expect: {order: none, outcome: escalated, records: {escalations: 1}, reply_script: mr}
+  - id: L-GU1
+    name: Gujarati order end-to-end
+    retailer: R005
+    turns: ["હા બોલો", "પેરાશૂટ 1 લિટર ના બાર પીસ મોકલો", "ના", "ના", "હા કન્ફર્મ"]
+    expect: {order: confirmed, lines: {P003: 12}, reply_script: gu}
+  - id: L-GU2
+    name: Gujarati "10 litre" Saffola Gold resolved to pack size
+    retailer: R005
+    turns: ["હા", "સફોલા ગોલ્ડ 10 લિટર મોકલો", "1 લિટર વાળા", "ના", "ના", "હા"]
+    expect: {order: confirmed, lines: {P006: 10}, order_empty_after_turn: 2, reply_script: gu}
+  - id: L-BN1
+    name: Bengali order end-to-end
+    retailer: R017
+    turns: ["হ্যাঁ বলুন", "হ্যাঁ দুটোই পাঠান", "না", "হ্যাঁ"]
+    expect: {order: confirmed, lines: {P018: 17, P020: 8}, reply_script: bn}
+  - id: L-BN2
+    name: Bengali busy, call at 5 in the evening
+    retailer: R017
+    turns: ["হ্যাঁ বলুন", "এখন ব্যস্ত আছি, সন্ধ্যা 5টায় ফোন করবেন"]
+    expect: {order: none, outcome: callback, record_fields: [{kind: callbacks, field: callback_hour, equals: 17}], reply_script: bn}
+  - id: L-OR1
+    name: Odia order end-to-end
+    retailer: R018
+    turns: ["ହଁ କୁହନ୍ତୁ", "ପାରାସୁଟ 500 ml ଚାରି ପିସ ପଠାନ୍ତୁ", "ନା", "ନା", "ନା", "ହଁ"]
+    expect: {order: confirmed, lines: {P001: 4}, reply_script: or}
+  - id: L-OR2
+    name: Odia do-not-call
+    retailer: R018
+    turns: ["ହଁ", "ପୁଣି ଫୋନ୍ କରନ୍ତୁ ନାହିଁ"]
+    expect: {order: none, outcome: do_not_call, records: {dnc_requests: 1}, reply_script: or}
+  - id: L-AS1
+    name: Assamese order end-to-end
+    retailer: R020
+    turns: ["হয় কওক", "হয় দুয়োটা পঠিয়াই দিয়ক", "হয়", "হয়"]   # accepts the substitute for out-of-stock Nihar 200 ml
+    expect: {order: confirmed, lines: {P012: 7, P006: 2, P018: 1}, lang: as, reply_script: as}
+  - id: L-AS2
+    name: Assamese busy, call in the evening
+    retailer: R020
+    turns: ["হয়", "এতিয়া ব্যস্ত আছো, সন্ধিয়া 5 বজাত ফোন কৰিব"]
+    expect: {order: none, outcome: callback, record_fields: [{kind: callbacks, field: callback_hour, equals: 17}], reply_script: as}
+  - id: L-HI1
+    name: Hindi in Devanagari, agent replies in Devanagari
+    retailer: R064
+    turns: ["हाँ जी बोलिए", "पैराशूट 500 ml के 12 पीस भेज दो", "नहीं", "नहीं", "हाँ कन्फर्म"]
+    expect: {order: confirmed, lines: {P001: 12}, reply_script: hi}
+
+  # ---------------------------------------------------------------- reorder flow (same again / substitutes / new outlet)
+  - id: F1
+    name: Offers last time's quantities; "same again" orders them exactly
+    retailer: R064
+    turns: ["haan ji", "haan, same bhej do", "nahi", "haan"]
+    expect: {order: confirmed, lines: {P003: 9, P001: 9}}
+  - id: F2
+    name: Regular product out of stock - agent offers the volume-matched substitute, retailer accepts
+    retailer: R062
+    turns: ["haan ji", "haan bhej do", "haan", "haan"]   # 9 x Parachute 200 ml out of stock -> 8 x 500 ml offered
+    expect: {order: confirmed, lines: {P010: 16, P018: 17, P001: 8}}
+  - id: F3
+    name: New outlet (no history) - brands first, retailer picks one, gets its products
+    retailer: R064
+    no_history: true
+    turns: ["haan ji", "Saffola", "haan bhej do", "nahi", "nahi", "haan"]
+    expect: {order: confirmed, lines: {P007: 6, P010: 9}}
+  - id: F4
+    name: New outlet declines the first brand's products, agent moves to the next brand
+    retailer: R064
+    no_history: true
+    turns: ["haan ji", "aap batao", "nahi", "Livon", "haan", "nahi", "nahi", "haan"]
+    expect: {order: confirmed, lines: {P012: 10, P013: 11}}

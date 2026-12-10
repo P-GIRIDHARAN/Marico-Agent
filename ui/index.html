@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marico AI Telecalling Agent · Live call console</title>
+<style>
+  :root{
+    --bg:#edf1f5; --panel:#ffffff; --ink:#0f172a; --ink-2:#1e293b; --muted:#475569; --faint:#64748b;
+    --line:#dde3ea; --soft:#f5f7fa; --hover:#f0f4f8;
+    --brand:#0b7a5c; --brand-ink:#075e47; --brand-2:#e2f4ec; --brand-3:#bfe6d5;
+    --head-1:#06352b; --head-2:#0b5e48;
+    --accent:#d97706; --accent-bg:#fff4e0;
+    --warn:#9a4d00; --warn-bg:#fff3df; --bad:#b42318; --bad-bg:#fdecea; --info:#1e48c8; --info-bg:#e7eeff;
+    --ok:#166534; --ok-bg:#dcfce7; --grey-bg:#eef1f5; --grey:#334155;
+    --agent:#e4f4ed; --agent-line:#bfe3d3; --ret:#ffffff; --ret-line:#dde3ea; --live:#16a34a;
+    --shadow:0 1px 2px rgba(15,23,42,.05),0 4px 14px rgba(15,23,42,.05);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --r:14px;
+  }
+  [data-theme=dark]{
+    --bg:#0a101c; --panel:#121b2b; --ink:#e8eef7; --ink-2:#d5deeb; --muted:#a9b8cc; --faint:#8a9bb2;
+    --line:#24324a; --soft:#0f1726; --hover:#182338;
+    --brand:#34c59a; --brand-ink:#5fd9b2; --brand-2:#123a31; --brand-3:#1d5546;
+    --head-1:#05201a; --head-2:#0a3d30;
+    --accent:#fbbf24; --accent-bg:#3a2a0b;
+    --warn:#fbbf6b; --warn-bg:#3a2a12; --bad:#ff8a80; --bad-bg:#3b1716; --info:#93b4ff; --info-bg:#172a52;
+    --ok:#7ee2a8; --ok-bg:#123726; --grey-bg:#1c273a; --grey:#c3cfdf;
+    --agent:#11352c; --agent-line:#1d5546; --ret:#18233a; --ret-line:#2a3a57; --live:#22c55e;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Nirmala UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+  button,select,input{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  a{color:var(--brand)}
+  .muted{color:var(--muted)} .small{font-size:13px} .grow{flex:1} .row{display:flex;gap:8px;align-items:center}
+  .hidden{display:none !important}
+  code{font-family:var(--mono);font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:linear-gradient(110deg,var(--head-1),var(--head-2));color:#fff;flex-wrap:wrap}
+  .logo{width:40px;height:40px;border-radius:12px;background:#fff;color:#0b5e48;display:grid;place-items:center;font-weight:800;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.1px} header .sub{color:#b9e3d4;font-size:12.5px}
+  .kpis{display:flex;gap:8px;margin-left:10px}
+  .kpi{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:5px 12px;min-width:84px}
+  .kpi .v{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.2} .kpi .l{font-size:11px;color:#c5eadc;text-transform:uppercase;letter-spacing:.5px}
+  header .seg{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+  header .seg button{color:#d6efe6} header .seg button.on{background:#fff;color:#0b5e48}
+  header .icon-btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+  header .icon-btn:hover{background:rgba(255,255,255,.2)}
+  header .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)} header .btn.ghost:hover{background:rgba(255,255,255,.12)}
+  header .chip{background:rgba(255,255,255,.14);color:#fff} header .chip.warn{background:#ffe3b3;color:#7a3e00}
+  .seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:650;color:var(--muted)}
+  .seg button.on{background:var(--panel);color:var(--brand-ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .seg button:disabled{opacity:.45;cursor:not-allowed}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:650;background:var(--brand-2);color:var(--brand-ink);white-space:nowrap}
+  .chip .d{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)}
+  .chip.info{background:var(--info-bg);color:var(--info)} .chip.grey{background:var(--grey-bg);color:var(--grey)} .chip.live{background:var(--ok-bg);color:var(--ok)}
+  .chip.live .d{animation:pulse 1.4s infinite} @keyframes pulse{50%{opacity:.3}}
+  .chip.outline{background:transparent;border:1px solid var(--line);color:var(--ink-2);font-weight:600}
+  .btn{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:650;white-space:nowrap}
+  [data-theme=dark] .btn{color:#05201a}
+  .btn.ghost{background:var(--panel);color:var(--brand-ink)} .btn.quiet{background:transparent;border-color:var(--line);color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center;font-size:16px}
+
+  /* ---------- layout ---------- */
+  main{flex:1;min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr) 430px;gap:14px;padding:14px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;overflow:hidden;box-shadow:var(--shadow)}
+  .panel-h{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  .panel-h h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink-2);margin:0;font-weight:750}
+  .step{width:24px;height:24px;border-radius:8px;background:var(--brand);color:#fff;font-size:12.5px;font-weight:750;display:grid;place-items:center}
+  [data-theme=dark] .step{color:#05201a}
+  .scroll{overflow:auto;flex:1;min-height:0}
+  .scroll::-webkit-scrollbar{width:10px} .scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:3px solid var(--panel)}
+  @media (max-width:1280px){ main{grid-template-columns:290px minmax(0,1fr);grid-template-rows:1fr auto} #rightPanel{grid-column:1 / -1;height:520px} body{height:auto} main{height:auto} .kpis{display:none} }
+  @media (max-width:760px){ main{grid-template-columns:1fr} #leftPanel{height:360px} #centerPanel{height:84vh} }
+
+  /* ---------- left: retailers ---------- */
+  .search{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
+  .search input,.search select{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:var(--soft);color:var(--ink)}
+  .search input:focus,.search select:focus{background:var(--panel);border-color:var(--brand)}
+  .ret{display:flex;gap:11px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+  .ret:hover{background:var(--hover)} .ret.on{background:var(--brand-2);box-shadow:inset 4px 0 0 var(--brand)}
+  .ret.dnc{opacity:.6}
+  .avatar{--h:160;width:38px;height:38px;border-radius:12px;background:hsl(var(--h) 65% 90%);color:hsl(var(--h) 60% 26%);display:grid;place-items:center;font-weight:750;font-size:13.5px;flex:none}
+  [data-theme=dark] .avatar{background:hsl(var(--h) 40% 22%);color:hsl(var(--h) 70% 80%)}
+  .ret .nm{font-weight:650;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .ret .meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ret .side{margin-left:auto;text-align:right;font-size:12px;color:var(--muted);flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+  .ret .side b{color:var(--ink);font-size:13px}
+  .empty-list{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+
+  /* ---------- center: call ---------- */
+  .callhead{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .callhead .avatar{width:50px;height:50px;font-size:17px;border-radius:14px}
+  .callhead .nm{font-weight:750;font-size:18px} .callhead .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+  .orderbar{display:flex;gap:10px;align-items:center;padding:9px 18px;background:var(--brand-2);border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+  .orderbar .muted{color:var(--ink-2);opacity:.85}
+  #convScroll{background:var(--soft)}
+  .msgs{display:flex;flex-direction:column;gap:12px;padding:18px}
+  .msg{max-width:80%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;font-size:16px;line-height:1.55;border:1px solid transparent;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  .msg.agent{background:var(--agent);border-color:var(--agent-line);align-self:flex-start;border-top-left-radius:5px}
+  .msg.retailer{background:var(--ret);border-color:var(--ret-line);align-self:flex-end;border-top-right-radius:5px}
+  .msg.system{background:var(--bad-bg);color:var(--bad);align-self:center;font-size:13.5px}
+  .msg.interim{opacity:.7;font-style:italic;border:1px dashed var(--faint);background:var(--panel)}
+  .msg .who{font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:700;letter-spacing:.2px}
+  .msg.agent .who{color:var(--brand-ink)}
+  .msg.agent.speaking{box-shadow:0 0 0 3px var(--brand-3)}
+  .typing{display:inline-flex;gap:4px} .typing i{width:7px;height:7px;border-radius:50%;background:var(--brand);animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  .welcome{margin:auto;max-width:560px;padding:30px 22px;text-align:center}
+  .welcome h3{margin:0 0 6px;font-size:20px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 10px;text-align:left}
+  .steps div{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;background:var(--panel);color:var(--muted)}
+  .steps b{display:block;margin-bottom:3px;font-size:14px;color:var(--ink)}
+  .banner{margin:12px 18px 0;padding:11px 14px;border-radius:12px;font-size:14px;display:flex;gap:10px;align-items:center;font-weight:550}
+  .banner.ok{background:var(--ok-bg);color:var(--ok)} .banner.bad{background:var(--bad-bg);color:var(--bad)} .banner.warn{background:var(--warn-bg);color:var(--warn)}
+
+  .dock{border-top:1px solid var(--line);padding:14px 18px;display:flex;flex-direction:column;gap:11px;background:var(--panel)}
+  .callrow{display:flex;align-items:center;gap:12px}
+  .callbtn{width:58px;height:58px;border-radius:50%;padding:0;font-size:24px;display:grid;place-items:center;border:none;cursor:pointer;color:#fff;background:var(--live);box-shadow:0 6px 18px rgba(22,163,74,.4);flex:none;transition:transform .1s}
+  .callbtn:hover:not(:disabled){transform:scale(1.05)}
+  .callbtn.end{background:#dc2626;box-shadow:0 6px 18px rgba(220,38,38,.4)}
+  .callbtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .roundbtn{width:42px;height:42px;border-radius:50%;padding:0;font-size:17px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);cursor:pointer;flex:none}
+  .roundbtn.on{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)} .roundbtn:disabled{opacity:.45;cursor:not-allowed}
+  .status{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .status .big{font-weight:750;font-size:16px} .status .small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meter{display:flex;align-items:flex-end;gap:3px;height:28px;width:56px;flex:none}
+  .meter b{display:block;width:8px;height:4px;border-radius:3px;background:var(--line);transition:height .06s}
+  .meter.active b{background:var(--live)}
+  .typebox{display:flex;gap:8px}
+  .typebox input{flex:1;border:1px solid var(--line);border-radius:11px;padding:10px 13px;background:var(--soft);color:var(--ink)}
+  .typebox input:focus{background:var(--panel);border-color:var(--brand)}
+  .testlines>summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--muted);list-style:none;display:inline-flex;align-items:center;gap:6px;user-select:none}
+  .testlines>summary::-webkit-details-marker{display:none}
+  .testlines>summary::before{content:'▸';transition:transform .15s} .testlines[open]>summary::before{transform:rotate(90deg)}
+  .quick{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:9px;max-height:110px;overflow:auto}
+  .qchip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--ink-2);font-weight:550}
+  .qchip:hover:not(:disabled){border-color:var(--brand);color:var(--brand-ink);background:var(--brand-2)}
+  .qchip:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------- right: tabs ---------- */
+  .tabs{display:flex;gap:2px;padding:8px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+  .tab{padding:9px 12px;border-radius:9px 9px 0 0;cursor:pointer;color:var(--muted);font-size:14px;font-weight:650;border:0;background:transparent;white-space:nowrap;position:relative}
+  .tab:hover{color:var(--ink)} .tab.on{color:var(--brand-ink);box-shadow:inset 0 -3px 0 var(--brand)}
+  .tab .n{display:inline-block;min-width:19px;padding:0 6px;border-radius:9px;background:var(--brand);color:#fff;font-size:11.5px;margin-left:5px}
+  .pad{padding:14px 16px}
+  .sec{font-size:12.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-2);font-weight:750;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+  .sec:first-child{margin-top:0} .sec .muted{text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;background:var(--panel)}
+  .card .why{color:var(--muted);font-size:13px;margin-top:3px}
+  .card.accent{border-left:4px solid var(--brand)}
+  .note{border-radius:10px;padding:9px 12px;font-size:13.5px;margin:8px 0}
+  .note.warn{background:var(--warn-bg);color:var(--warn)} .note.bad{background:var(--bad-bg);color:var(--bad)} .note.info{background:var(--info-bg);color:var(--info)} .note.ok{background:var(--ok-bg);color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px} th,td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.regular td:first-child{font-weight:600}
+  .sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+  .sdot.ok{background:var(--live)} .sdot.low{background:#f59e0b} .sdot.out{background:#ef4444}
+  .total{display:flex;justify-content:space-between;font-weight:750;padding:10px 5px;font-size:17px}
+  .stepper{display:flex;gap:5px;margin-bottom:14px}
+  .stepper div{flex:1;text-align:center;font-size:12px;color:var(--muted);padding-top:9px;border-top:4px solid var(--line);font-weight:650}
+  .stepper div.done{border-color:var(--brand);color:var(--brand-ink)} .stepper div.cur{border-color:var(--brand-3);color:var(--ink)}
+  .ev{border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:8px 11px;margin:7px 0;font-size:13.5px}
+  .ev.err{border-left-color:#f59e0b;background:var(--warn-bg)}
+  .ev .t{font-weight:650} .ev code{font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-word;display:block;margin-top:4px;background:none;border:0;padding:0}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)} .stat .v{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums} .stat .l{font-size:12px;color:var(--muted)}
+  .stat.hl{background:var(--brand-2);border-color:var(--brand-3)} .stat.hl .v{color:var(--brand-ink)}
+  .bar{display:flex;align-items:center;gap:9px;font-size:13.5px;margin:7px 0} .bar .lab{width:150px;color:var(--muted)}
+  .bar .track{flex:1;height:10px;background:var(--soft);border:1px solid var(--line);border-radius:6px;overflow:hidden} .bar .fill{height:100%;background:var(--brand)}
+  details>summary{cursor:pointer;color:var(--muted);font-size:13.5px;margin-top:10px;font-weight:600}
+  pre{font-family:var(--mono);font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;max-height:280px;color:var(--ink-2)}
+
+  /* products to pitch (one list) */
+  .prod{display:grid;grid-template-columns:1fr auto;gap:2px 12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel)}
+  .prod.first{border-left:4px solid var(--brand);background:linear-gradient(90deg,var(--brand-2),var(--panel) 60%)}
+  .prod.out{opacity:.65}
+  .prod .pn{font-weight:650;font-size:14.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .prod .qty{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+  .prod .qty b{font-size:17px;color:var(--brand-ink)}
+  .prod .why{grid-column:1 / -1;color:var(--muted);font-size:13px}
+  .prod .facts{grid-column:1 / -1;display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-top:3px}
+  .tag{font-size:11.5px;font-weight:700;border-radius:7px;padding:2px 7px;background:var(--brand-2);color:var(--brand-ink);white-space:nowrap}
+  .tag.sub{background:var(--accent-bg);color:var(--warn)} .tag.xs{background:var(--info-bg);color:var(--info)} .tag.rec{background:var(--grey-bg);color:var(--grey)}
+  .inorder{font-weight:700;color:var(--ok)}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:4px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
+  .tile .v{font-size:18px;font-weight:750;font-variant-numeric:tabular-nums} .tile .l{font-size:12px;color:var(--muted)}
+  .tile.due{background:var(--warn-bg);border-color:transparent} .tile.due .v{color:var(--warn)}
+
+  /* ---------- drawer, modal, toast ---------- */
+  .shade{position:fixed;inset:0;background:rgba(2,6,23,.45);z-index:20;backdrop-filter:blur(2px)}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);z-index:21;box-shadow:-8px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column}
+  .drawer .panel-h{justify-content:space-between}
+  .field{margin-bottom:16px} .field label{display:block;font-weight:650;font-size:14px;margin-bottom:5px}
+  .field .help{font-size:13px;color:var(--muted);margin-top:4px}
+  .field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);color:var(--ink)}
+  .toggle{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer} .toggle input{margin-top:4px}
+  .chk-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .chk-row .why{font-size:12.5px;color:var(--muted)}
+  .modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);max-height:88vh;overflow:auto;background:var(--panel);border-radius:16px;z-index:21;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .modal .pad{padding:20px 24px} .modal h3{margin:0 0 10px;font-size:19px}
+  .modal ol{padding-left:20px;margin:6px 0} .modal li{margin:7px 0}
+  kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;background:var(--soft)}
+  #toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:7px;z-index:30;align-items:center}
+  .toast{background:#0f172a;color:#fff;padding:10px 16px;border-radius:11px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw}
+  .toast.bad{background:#b42318} .toast.ok{background:#0b7a5c}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">M</div>
+  <div>
+    <h1>Marico AI Sales Agent</h1>
+    <div class="sub">Live voice-call console · 10 Indian languages + English</div>
+  </div>
+  <div class="kpis" id="kpis" aria-label="Results so far"></div>
+  <div class="grow"></div>
+  <span id="voicePill" class="chip grey" title="Which voice the agent speaks with"><span class="d"></span><span>Voice</span></span>
+  <div class="seg" role="radiogroup" aria-label="Agent mode">
+    <button data-mode="rule" class="on" role="radio" title="Deterministic agent, works offline, no API key">Rule engine</button>
+    <button data-mode="llm" role="radio" title="Free-flowing conversation with a language model">LLM agent</button>
+  </div>
+  <button class="icon-btn" id="themeBtn" title="Switch light / dark theme" aria-label="Switch theme">☾</button>
+  <button class="icon-btn" id="settingsBtn" title="Call & audio settings" aria-label="Settings">⚙</button>
+  <button class="icon-btn" id="helpBtn" title="How to use this console" aria-label="Help">?</button>
+  <button class="btn ghost" id="resetBtn" title="Restore stock from the workbook and clear all orders and records">Reset demo</button>
+</header>
+
+<main>
+  <!-- 1. choose a retailer -->
+  <section class="panel" id="leftPanel" aria-label="Retailers">
+    <div class="panel-h"><span class="step">1</span><h2>Retailers</h2><span class="grow"></span><span class="chip grey" id="retCount"></span></div>
+    <div class="search">
+      <div class="seg" style="width:100%">
+        <button data-list="due" class="on grow" title="Retailers ranked by who to call first">Today's call list</button>
+        <button data-list="all" class="grow">All retailers</button>
+      </div>
+      <input type="text" id="retSearch" placeholder="Search name, ID or city…" aria-label="Search retailers">
+      <select id="langFilter" aria-label="Filter by language"><option value="">All languages</option></select>
+    </div>
+    <div class="scroll" id="retList"></div>
+  </section>
+
+  <!-- 2. call -->
+  <section class="panel" id="centerPanel" aria-label="Call">
+    <div class="callhead" id="callHead"></div>
+    <div class="orderbar hidden" id="orderBar"></div>
+    <div class="scroll" id="convScroll" style="display:flex;flex-direction:column">
+      <div id="banner"></div>
+      <div class="msgs" id="msgs"></div>
+    </div>
+    <div class="dock">
+      <div class="callrow">
+        <button class="callbtn" id="callBtn" title="Start the call" aria-label="Start call">📞</button>
+        <button class="roundbtn" id="muteBtn" title="Mute microphone" aria-label="Mute microphone" disabled>🎙</button>
+        <div class="meter" id="meter" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></div>
+        <div class="status grow" aria-live="polite"><span class="big" id="statusBig">Ready to call</span><span class="small" id="statusSmall">Pick a retailer, then press the green button</span></div>
+        <span id="langPill" class="chip info hidden"></span>
+        <span id="timer" class="chip grey hidden">00:00</span>
+      </div>
+      <div class="typebox">
+        <input type="text" id="txt" placeholder="Speak, or type what the retailer says and press Enter…" aria-label="Type the retailer's reply" disabled>
+        <button class="btn" id="sendBtn" disabled>Send</button>
+      </div>
+      <details class="testlines" id="testLines"><summary title="Ready-made retailer lines to try tricky situations">Test lines · play the retailer with one click</summary><div class="quick" id="quick"></div></details>
+    </div>
+  </section>
+
+  <!-- 3. details -->
+  <section class="panel" id="rightPanel" aria-label="Details">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-t="brief" role="tab">Call brief</button>
+      <button class="tab" data-t="order" role="tab">Order<span class="n hidden" id="orderCount"></span></button>
+      <button class="tab" data-t="events" role="tab">Agent actions</button>
+      <button class="tab" data-t="records" role="tab">Records</button>
+      <button class="tab" data-t="stats" role="tab">Stats</button>
+    </div>
+    <div class="scroll pad" id="right"></div>
+  </section>
+</main>
+
+<!-- settings drawer -->
+<div class="shade hidden" id="shade"></div>
+<aside class="drawer hidden" id="drawer" aria-label="Settings">
+  <div class="panel-h"><h2>Call &amp; audio settings</h2><button class="icon-btn" id="closeDrawer" aria-label="Close">✕</button></div>
+  <div class="scroll pad">
+    <div class="field">
+      <label for="sttLang">Microphone language</label>
+      <select id="sttLang">
+        <option value="auto">Automatic (follows the call language)</option><option value="hi-IN">Hindi</option><option value="en-IN">English (India)</option>
+        <option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option>
+        <option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option><option value="bn-IN">Bengali</option><option value="or-IN">Odia</option><option value="as-IN">Assamese</option>
+      </select>
+      <div class="help">Leave on automatic: when the retailer switches language, the microphone follows.</div>
+    </div>
+    <div class="field">
+      <label for="engineSel">Speech recognition</label>
+      <select id="engineSel"><option value="auto">Automatic</option><option value="server">Server (works in any browser)</option><option value="browser">Browser (Chrome, shows words live)</option></select>
+      <div class="help">Automatic uses Chrome's recognition in Chrome and switches to the server if it stops hearing you.</div>
+    </div>
+    <div class="field">
+      <label class="toggle"><input type="checkbox" id="barge" checked><span><b>Allow interrupting the agent</b><br><span class="muted small">Talk over the agent to cut it off. Use headphones so it doesn't hear itself.</span></span></label>
+    </div>
+    <div class="field">
+      <label class="toggle"><input type="checkbox" id="lowconf"><span><b>Treat my next line as unclear speech</b><br><span class="muted small">Tests how the agent handles low-confidence recognition (it asks you to repeat).</span></span></label>
+    </div>
+    <div class="sec">Audio check</div>
+    <div id="audioCheck" class="small"></div>
+  </div>
+</aside>
+
+<!-- help -->
+<div class="modal hidden" id="help" role="dialog" aria-label="How to use">
+  <div class="pad">
+    <h3>How to use the console</h3>
+    <ol>
+      <li><b>Choose a retailer</b> on the left. <i>Today's call list</i> is ranked by who is most due to reorder. Retailers marked <span class="chip bad">Do not call</span> are never dialled.</li>
+      <li><b>Press the green call button.</b> The agent (Priya) greets the retailer in their language. The microphone stays open: just talk, as on a phone call. Use headphones.</li>
+      <li><b>Order, ask questions, object, switch language.</b> You can also type, or click a <i>test line</i> under the text box to try the tricky situations: out-of-stock items, boxes instead of pieces, complaints, callbacks, and so on.</li>
+      <li>Watch the <b>Order</b> tab fill in. The agent reads the order back and only places it after an explicit "yes". The order record sent to the distributor appears under the order.</li>
+    </ol>
+    <p class="small muted"><b>Rule engine</b> works offline and is fully predictable. <b>LLM agent</b> is more free-flowing and needs an API key in <code>.env</code>. In both, stock limits, prices, units and confirmation are enforced in code; see <i>Agent actions</i>.</p>
+    <p class="small"><kbd>/</kbd> type a reply &nbsp; <kbd>Esc</kbd> stop the agent speaking / close this &nbsp; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> start or end the call</p>
+    <div style="text-align:right"><button class="btn" id="closeHelp">Got it</button></div>
+  </div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const api = async (url, opts={}) => {
+  const r = await fetch(url, {headers:{'Content-Type':'application/json'}, ...opts});
+  if(!r.ok){ let m = await r.text(); try{ m = JSON.parse(m).detail || m; }catch(e){} throw new Error(m); }
+  return r.json();
+};
+const inr = n => '₹' + Number(n||0).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const initials = n => String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase();
+const hue = s => { let h = 0; for(const c of String(s||'')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const avatar = (name, cls='') => `<div class="avatar ${cls}" style="--h:${hue(name)}">${esc(initials(name))}</div>`;
+function applyTheme(t){ document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t === 'dark' ? '☀' : '☾'; localStorage.setItem('marico_theme', t); }
+async function loadKpis(){
+  let s; try{ s = await api('/api/stats'); }catch(e){ return; }
+  const k = [['Calls', s.calls], ['Orders', s.orders], ['Conversion', Math.round((s.conversion||0)*100) + '%'], ['Order value', inr(s.order_value_inr)]];
+  $('#kpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join('');
+}
+const LANG_NAME = {hi:'हिंदी', en:'English', ta:'தமிழ்', te:'తెలుగు', kn:'ಕನ್ನಡ', ml:'മലയാളം', mr:'मराठी', gu:'ગુજરાતી', bn:'বাংলা', or:'ଓଡ଼ିଆ', as:'অসমীয়া'};
+const RUPEE = {hi:'रुपये', en:'rupees', ta:'ரூபாய்', te:'రూపాయలు', kn:'ರೂಪಾಯಿ', ml:'രൂപ', mr:'रुपये', gu:'રૂપિયા', bn:'টাকা', or:'ଟଙ୍କା', as:'টকা'};
+const OUTCOME = {order_placed:['Order placed','ok'], no_order:['No order','warn'], callback:['Callback scheduled','info'], escalated:['Passed to a sales rep','warn'],
+  do_not_call:['Asked not to be called','bad'], wrong_party:['Wrong number','warn'], complaint:['Complaint logged','warn'],
+  blocked_do_not_call:['Not dialled: Do-Not-Call','bad'], retailer_hung_up:['Call ended by retailer','warn']};
+const REC_LABEL = {callbacks:['Callback','info'], complaints:['Complaint','bad'], escalations:['Escalation','warn'], dnc_requests:['Do-not-call','bad'], insights:['Market insight','grey'], orders:['Order','']};
+const TOOL_LABEL = {get_call_plan:'Loaded call plan', verify_identity:'Verified who answered', get_purchase_history:'Looked up purchase history', search_products:'Searched the catalogue',
+  get_product_info:'Looked up product details', check_stock:'Checked distributor stock', set_item_quantity:'Updated the order', remove_item:'Removed an item',
+  read_back_order:'Read the order back', confirm_order:'Confirmed the order', get_cross_sell:'Picked a cross-sell', mark_cross_sell_offered:'Offered the cross-sell',
+  schedule_callback:'Scheduled a callback', log_complaint:'Logged a complaint', escalate_to_human:'Escalated to a human', mark_do_not_call:'Added to Do-Not-Call',
+  log_market_insight:'Logged a market insight', log_wrong_party:'Logged wrong number', end_call:'Ended the call',
+  llm_error:'LLM request failed', get_sales_brief:'Read the sales brief'};
+let meta = {}, tab = 'brief';
+
+// call state
+const S = {call:null, st:null, live:false, muted:false, speaking:false, thinking:false, rec:null, recLang:null,
+           finals:[], endTimer:null, agentText:'', spokeEnd:0, playToken:0, curAudio:null, neural:true, neuralFails:0,
+           startedAt:0, timerInt:null, stream:null, ctx:null, analyser:null, meterRaf:null, interimEl:null,
+           forceServer:false, serverSttOk:false, lastSrEvent:0, voiceStart:0, voiceName:'', check:null,
+           mode:'rule', rid:'R064', retailers:[], callList:[], list:'due', plan:null, stock:null, seenLines:0};
+// voice-activity recorder for server-side recognition
+const V = window.V = {proc:null, recording:false, pre:[], buf:[], voicedMs:0, silentMs:0, speechMs:0, bargeMs:0, noise:0.008, queue:Promise.resolve()};
+
+function toast(msg, kind=''){ const d = document.createElement('div'); d.className = 'toast ' + kind; d.textContent = msg; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3800); }
+
+// ---------------------------------------------------------------- setup
+async function init(){
+  applyTheme(localStorage.getItem('marico_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  loadKpis();
+  try{ meta = await api('/api/meta'); }catch(e){ toast('Cannot reach the server. Is uvicorn running?', 'bad'); return; }
+  S.neural = !!meta.neural_tts;
+  S.mode = meta.default_mode || 'rule';
+  const llmBtn = $('.seg [data-mode=llm]');
+  if(meta.llm_problem){ llmBtn.disabled = true; llmBtn.title = 'LLM agent unavailable: ' + meta.llm_problem + '. Put a working key in .env and restart the server.';
+    toast('LLM agent off: the API key in .env was rejected. Using the rule engine.', 'bad'); }
+  else if(!meta.llm_available){ llmBtn.disabled = true; llmBtn.title = 'Add an API key to .env and restart the server to enable'; }
+  else llmBtn.title = 'LLM agent · ' + (meta.llm_provider || '');
+  S.serverSttOk = !!meta.server_stt;
+  setModeUI(); setVoicePill(); runAudioCheck();
+  const [rs, cl] = await Promise.all([api('/api/retailers'), api('/api/call-list?limit=40')]);
+  S.retailers = rs; S.callList = cl;
+  const langs = [...new Set(rs.map(r => r.language))].sort();
+  $('#langFilter').innerHTML = '<option value="">All languages</option>' + langs.map(l => `<option>${esc(l)}</option>`).join('');
+  renderRetailers();
+  await selectRetailer(S.rid);
+  if(!localStorage.getItem('marico_help_seen')){ openHelp(); localStorage.setItem('marico_help_seen', '1'); }
+}
+
+// mode
+$$('.seg [data-mode]').forEach(b => b.onclick = () => {
+  if(b.disabled) return;
+  if(S.live){ toast('Finish the current call before switching mode'); return; }
+  S.mode = b.dataset.mode; setModeUI(); toast(S.mode === 'llm' ? 'LLM agent selected' : 'Rule engine selected');
+});
+function setModeUI(){ $$('.seg [data-mode]').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
+
+function setVoicePill(){
+  const v = S.voiceName || '';
+  const label = !S.neural ? 'Browser voice' : v.startsWith('gemini') ? 'Gemini voice' : v.startsWith('google') ? 'Google voice' : v ? 'Neural voice' : 'Server voice';
+  const p = $('#voicePill');
+  p.lastElementChild.textContent = label;
+  p.className = 'chip ' + (['Gemini voice', 'Neural voice', 'Server voice'].includes(label) ? '' : 'warn');
+  p.title = (v ? 'Voice: ' + v + '. ' : '') + (label === 'Browser voice' ? 'Server voices are unreachable; open settings for the audio check.' : 'The agent speaks with this voice.');
+}
+
+// ---------------------------------------------------------------- left: retailer list
+$$('.seg [data-list]').forEach(b => b.onclick = () => { S.list = b.dataset.list; $$('.seg [data-list]').forEach(x => x.classList.toggle('on', x === b)); renderRetailers(); });
+$('#retSearch').oninput = renderRetailers;
+$('#langFilter').onchange = renderRetailers;
+function renderRetailers(){
+  const q = $('#retSearch').value.trim().toLowerCase(), lang = $('#langFilter').value;
+  const byId = Object.fromEntries(S.retailers.map(r => [r.retailer_id, r]));
+  let rows = S.list === 'due'
+    ? S.callList.map(c => ({...byId[c.retailer_id], slot: c.slot, priority: c.priority, expected_value: c.expected_value, callback: c.callback}))
+    : S.retailers;
+  rows = rows.filter(r => r && (!lang || r.language === lang) && (!q || `${r.name} ${r.retailer_id} ${r.city}`.toLowerCase().includes(q)));
+  $('#retCount').textContent = rows.length;
+  if(!rows.length){ $('#retList').innerHTML = `<div class="empty-list">No retailers match.${S.list === 'due' ? '<br>Try <b>All retailers</b>.' : ''}</div>`; return; }
+  $('#retList').innerHTML = rows.map(r => `
+    <div class="ret ${r.retailer_id === S.rid ? 'on' : ''} ${r.dnc ? 'dnc' : ''}" data-r="${r.retailer_id}" tabindex="0" role="button" aria-label="${esc(r.name)}, ${esc(r.city)}">
+      ${avatar(r.name)}
+      <div style="min-width:0">
+        <div class="nm">${esc(r.name)}</div>
+        <div class="meta">${r.retailer_id} · ${esc(r.city)} · ${esc(r.language)}</div>
+      </div>
+      <div class="side">${r.dnc ? '<span class="chip bad">Do not call</span>'
+        : r.slot ? `<b>${inr(r.expected_value)}</b><span>${esc(r.slot)}</span>${r.callback ? '<span class="chip info">callback</span>' : ''}` : ''}</div>
+    </div>`).join('');
+  $$('.ret').forEach(e => { e.onclick = () => selectRetailer(e.dataset.r); e.onkeydown = k => { if(k.key === 'Enter' || k.key === ' '){ k.preventDefault(); selectRetailer(e.dataset.r); } }; });
+}
+async function selectRetailer(rid){
+  if(S.live && rid !== S.rid){ toast('End the current call before choosing another retailer'); return; }
+  S.rid = rid;
+  $$('.ret').forEach(e => e.classList.toggle('on', e.dataset.r === rid));
+  try{ [S.plan, S.stock] = await Promise.all([api('/api/plan/' + rid), api('/api/stock/' + rid)]); }
+  catch(e){ toast('Could not load this retailer: ' + e.message, 'bad'); return; }
+  if(!S.live){ S.st = null; S.call = null; S.seenLines = 0; $('#msgs').innerHTML = ''; $('#banner').innerHTML = ''; showWelcome(); }
+  renderCallHead(); renderOrderBar(); renderQuick(); renderStockSide(); updateCallBtn();
+  if(!S.live) setTab('brief'); else render();
+}
+const retailerById = rid => S.retailers.find(r => r.retailer_id === rid) || {};
+
+// ---------------------------------------------------------------- center: header, welcome, test lines
+function renderCallHead(){
+  const p = S.plan; if(!p) return;
+  const st = S.st;
+  let chip = '';
+  if(st && !st.ended) chip = `<span class="chip live" id="callPill"><span class="d"></span>Live call</span>`;
+  else if(st && st.ended){ const [t, k] = OUTCOME[st.outcome] || [st.outcome || 'Ended', 'warn']; chip = `<span class="chip ${k}" id="callPill">${esc(t)}</span>`; }
+  else if(!p.eligible) chip = `<span class="chip bad">Do not call</span>`;
+  else chip = `<span class="chip grey">Not called yet</span>`;
+  $('#callHead').innerHTML = `
+    ${avatar(p.retailer_name)}
+    <div class="grow" style="min-width:0">
+      <div class="nm">${esc(p.retailer_name)} <span class="muted small" style="font-weight:500">${p.retailer_id}</span></div>
+      <div class="tags">
+        <span class="chip outline">📍 ${esc(p.city)}, ${esc(p.state)}</span>
+        <span class="chip outline">🏪 ${esc(p.outlet_type)}</span>
+        <span class="chip info">🗣 ${esc(p.language)}</span>
+        <span class="chip outline">🕑 ${esc(p.calling_window)}</span>
+        <span class="chip outline">🚚 ${esc(p.distributor_id)}</span>
+      </div>
+    </div>${chip}`;
+}
+function showWelcome(){
+  const p = S.plan || {};
+  if(p.eligible === false){
+    $('#msgs').innerHTML = `<div class="welcome"><h3>${esc(p.retailer_name)} is on the Do-Not-Call list</h3>
+      <p class="muted">The agent will refuse to dial this retailer. You can press call to see the block in action, or pick another retailer.</p></div>`;
+    return;
+  }
+  $('#msgs').innerHTML = `<div class="welcome">
+    <h3>Ready to call ${esc(p.retailer_name || '')}</h3>
+    <div class="muted small">The agent greets them in ${esc(p.language || 'their language')} and works from the call brief on the right.</div>
+    <div class="steps">
+      <div><b>1. Press call</b>The green button. Allow the microphone when asked.</div>
+      <div><b>2. Just talk</b>Speak as the retailer. Headphones help. You can interrupt.</div>
+      <div><b>3. Or test</b>Type a reply, or click a test line below the text box.</div>
+    </div></div>`;
+}
+function short(item){ return item ? `${item.brand} ${item.pack}` : ''; }
+function renderQuick(){
+  const items = (S.stock && S.stock.items) || [];
+  const pitch = (S.plan && S.plan.pitch && S.plan.pitch[0]) ? items.find(i => i.sku === S.plan.pitch[0].sku) : items.find(i => i.available > 20);
+  const oos = items.find(i => i.available === 0);
+  const P = short(pitch) || 'Parachute 500 ml';
+  const lines = [
+    ['Yes, speaking', 'haan ji, bataiye'],
+    ['Order ' + P, `${P} ke 10 piece bhej do`],
+    ['Change quantity', '10 nahi, 15 kar do'],
+    ['10 boxes', `${P} ke 10 box bhej do`],
+    ['Out-of-stock item', oos ? `${short(oos)} ke 12 piece bhej do` : '', oos ? `${short(oos)} has 0 units at ${S.stock.distributor_id}` : 'Nothing is out of stock at this distributor'],
+    ['Price question', `${P} ka rate kya hai?`],
+    ['Switch to English', 'Sorry, can we continue in English please?'],
+    ['Complaint', 'Last time galat quantity aayi thi, 12 ki jagah 8 piece aaye'],
+    ['Discount?', 'kuch extra discount milega kya?'],
+    ['Busy, call later', 'abhi busy hoon, kal shaam 5 baje call karna'],
+    ['Talk to a human', 'mujhe sales representative se baat karni hai'],
+    ['No, that\'s all', 'nahi, bas itna hi'],
+    ['Confirm', 'haan, confirm kar dijiye'],
+    ['Wrong number', 'yeh galat number hai'],
+    ['Don\'t call again', 'mujhe dobara call mat karna'],
+  ];
+  const on = S.live && !S.st?.ended;
+  $('#quick').innerHTML = lines.map(([label, text, tip]) =>
+    `<button class="qchip" data-text="${esc(text)}" ${!on || !text ? 'disabled' : ''} title="${esc(tip || (text ? 'Sends: "' + text + '"' : ''))}">${esc(label)}</button>`).join('');
+  $$('.qchip').forEach(b => b.onclick = () => send(b.dataset.text));
+}
+function renderOrderBar(){
+  const st = S.st, bar = $('#orderBar');
+  if(!st || !st.order || !st.order.lines.length){ bar.classList.add('hidden'); $('#orderCount').classList.add('hidden'); return; }
+  const o = st.order;
+  const label = {draft:'Taking order', read_back:'Waiting for confirmation', confirmed:'Order placed', cancelled:'Cancelled'}[o.status] || o.status;
+  bar.classList.remove('hidden');
+  bar.innerHTML = `<b>Order</b><span class="muted">${o.lines.map(l => `${esc(l.product_name.replace(/ Coconut Oil| Hair Oil/, ''))} ${esc(l.pack_size)} × ${l.quantity_units}`).join(' · ')}</span>
+    <span class="grow"></span><b>${inr(o.order_value_inr)}</b><span class="chip ${o.status === 'confirmed' ? '' : 'warn'}">${label}</span>`;
+  $('#orderCount').textContent = o.lines.length; $('#orderCount').classList.remove('hidden');
+  if(o.lines.length && !S.seenLines && tab === 'brief'){ setTab('order'); }
+  S.seenLines = o.lines.length;
+}
+function renderBanner(){
+  const st = S.st; if(!st){ $('#banner').innerHTML = ''; return; }
+  const ord = (st.records.orders || [])[0];
+  let h = '';
+  if(ord) h = `<div class="banner ok">✓ <span>Order <b>${esc(ord.order_id)}</b> placed: ${ord.lines.length} item${ord.lines.length > 1 ? 's' : ''}, ${inr(ord.order_value_inr)}. Sent to distributor ${esc(ord.distributor_id)}.</span></div>`;
+  else if(st.ended){ const [t, k] = OUTCOME[st.outcome] || [st.outcome, 'warn']; h = `<div class="banner ${k === 'bad' ? 'bad' : 'warn'}">Call ended · ${esc(t)}</div>`; }
+  $('#banner').innerHTML = h;
+}
+
+// ---------------------------------------------------------------- settings, help, reset, shortcuts
+const openDrawer = () => { $('#drawer').classList.remove('hidden'); $('#shade').classList.remove('hidden'); };
+const closeAll = () => { ['#drawer','#help','#shade'].forEach(s => $(s).classList.add('hidden')); };
+const openHelp = () => { $('#help').classList.remove('hidden'); $('#shade').classList.remove('hidden'); };
+$('#settingsBtn').onclick = openDrawer; $('#closeDrawer').onclick = closeAll; $('#shade').onclick = closeAll;
+$('#helpBtn').onclick = openHelp; $('#closeHelp').onclick = closeAll;
+$('#resetBtn').onclick = async () => {
+  if(!confirm('Reset the demo? This restores all stock from the workbook and deletes every order, callback and other record created so far.')) return;
+  if(S.live) await endCall(true);
+  await api('/api/reset', {method:'POST'});
+  S.call = null; S.st = null; S.callList = await api('/api/call-list?limit=40');
+  renderRetailers(); loadKpis(); await selectRetailer(S.rid); toast('Demo reset: stock restored, records cleared', 'ok');
+};
+document.addEventListener('keydown', e => {
+  const typing = ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName);
+  if(e.key === 'Escape'){ if(!$('#shade').classList.contains('hidden')) closeAll(); else if(S.speaking) stopSpeaking(); }
+  else if(e.key === '/' && !typing && !$('#txt').disabled){ e.preventDefault(); $('#txt').focus(); }
+  else if(e.key === 'Enter' && e.ctrlKey){ e.preventDefault(); $('#callBtn').click(); }
+});
+
+// ---------------------------------------------------------------- audio check (settings drawer)
+function isChrome(){
+  const b = (navigator.userAgentData && navigator.userAgentData.brands || []).map(x => x.brand);
+  if(b.length) return b.includes('Google Chrome');
+  return /Chrome\//.test(navigator.userAgent) && !/Edg\/|OPR\/|Brave/.test(navigator.userAgent);
+}
+function engine(){
+  const o = $('#engineSel').value;
+  if(o !== 'auto') return o;
+  if(!S.serverSttOk) return 'browser';
+  return (S.forceServer || !SR || !isChrome()) ? 'server' : 'browser';
+}
+$('#engineSel').onchange = () => { if(S.live){ stopRec(); startListening(); } renderCheck(); };
+async function runAudioCheck(){
+  $('#audioCheck').innerHTML = '<span class="muted">Checking voices and speech recognition…</span>';
+  try{ S.check = await api('/api/voice-check'); }catch(e){ S.check = null; }
+  renderCheck();
+}
+function renderCheck(){
+  const c = S.check || {};
+  const n = c.neural || {}, g = c.google || {}, s = c.server_stt || {}, gm = c.gemini || {};
+  const row = (ok, name, why) => `<div class="chk-row"><div><b>${name}</b><div class="why">${esc(why || '')}</div></div><span class="chip ${ok ? '' : ok === false ? 'bad' : 'grey'}">${ok ? 'Working' : ok === false ? 'Not working' : 'Unknown'}</span></div>`;
+  let h = (c.gemini ? row(gm.ok, 'Gemini voice (main)', gm.why) : '') + row(n.ok, 'Neural voice (Microsoft)', n.why) + row(g.ok, 'Google voice (backup)', g.why) + row(s.ok, 'Server speech recognition', s.why)
+        + row(!!SR, 'Browser speech recognition', SR ? (isChrome() ? 'Available in this browser' : 'Present, but unreliable outside Chrome') : 'Not available in this browser');
+  h += `<p class="small">Listening with: <b>${engine() === 'server' ? 'server' : 'browser'}</b> recognition · <a href="#" id="recheck">check again</a></p>`;
+  const adv = [];
+  if(c.neural && !n.ok && c.google && !g.ok) adv.push('No server voice is reachable, so the agent will use your browser\'s voice, which often has no Tamil, Telugu or other Indian-language voice. Check your internet, run <code>pip install -r requirements.txt</code> and restart the server.');
+  if(c.server_stt && !s.ok) adv.push('Server listening is off: run <code>pip install SpeechRecognition</code> and restart. Until then only Chrome can listen.');
+  if(adv.length) h += `<div class="note warn">${adv.join('<br>')}</div>`;
+  $('#audioCheck').innerHTML = h;
+  const rc = $('#recheck'); if(rc) rc.onclick = e => { e.preventDefault(); runAudioCheck(); };
+  if(c.neural && !n.ok && c.google && !g.ok) toast('Server voices unreachable: using the browser voice. See settings.', 'bad');
+}
+
+// ---------------------------------------------------------------- call lifecycle
+$('#callBtn').onclick = () => S.live ? endCall(false) : startCall();
+$('#muteBtn').onclick = () => { S.muted = !S.muted; $('#muteBtn').classList.toggle('on', S.muted); $('#muteBtn').textContent = S.muted ? '🔇' : '🎙';
+  $('#muteBtn').title = S.muted ? 'Unmute microphone' : 'Mute microphone';
+  if(S.muted){ stopRec(); status('Muted', 'The agent cannot hear you'); } else { startListening(); status('Listening…', 'Go ahead and speak'); } };
+function updateCallBtn(){
+  const b = $('#callBtn');
+  b.classList.toggle('end', S.live); b.textContent = S.live ? '✕' : '📞';
+  b.title = S.live ? 'End the call' : 'Start the call'; b.setAttribute('aria-label', b.title);
+}
+
+async function startCall(){
+  try{
+    ensureAudio();
+    await startMeter();          // asks mic permission up front
+    status('Ringing…', 'Connecting to ' + (S.plan ? S.plan.retailer_name : S.rid));
+    S.live = true; updateCallBtn();
+    const r = await api('/api/calls', {method:'POST', body: JSON.stringify({retailer_id: S.rid, mode: S.mode})});
+    S.call = r.call_id; S.st = r.state; S.live = !S.st.ended; S.finals = []; S.seenLines = 0;
+    S.neural = !!meta.neural_tts; S.neuralFails = 0; setVoicePill();   // each call retries the server voice
+    $('#msgs').innerHTML = ''; renderMsgs(); renderAll();
+    await ring();
+    if(!S.live){
+      if(S.st.outcome === 'blocked_do_not_call') status('Call not placed', 'This retailer is on the Do-Not-Call list');
+      else { const [t] = OUTCOME[S.st.outcome] || [S.st.outcome || 'ended']; status('Call ended at once', 'Outcome: ' + t + (S.st.outcome === 'escalated' ? ' (the agent hit a technical problem; see Agent actions)' : '')); }
+      stopMeter(); resetCallUI(); renderAll();
+      if(r.agent_text && S.st.outcome !== 'blocked_do_not_call') await speak(r.agent_text, S.st.lang);
+      return;
+    }
+    S.startedAt = Date.now(); S.timerInt = setInterval(tick, 1000); tick(); $('#timer').classList.remove('hidden');
+    ['#txt','#sendBtn','#muteBtn'].forEach(s => $(s).disabled = false);
+    renderQuick(); setTab('order');
+    startListening();
+    await speak(r.agent_text, S.st.lang);
+    afterAgentTurn();
+  }catch(e){ S.live = false; stopMeter(); status('Could not start the call', String(e.message || e).slice(0,120)); toast('Could not start the call: ' + String(e.message || e).slice(0, 100), 'bad'); resetCallUI(); }
+}
+
+async function endCall(silent){
+  if(S.call && S.live){ try{ S.st = await api(`/api/calls/${S.call}/hangup`, {method:'POST'}); }catch(e){} }
+  S.live = false; stopSpeaking(); stopRec(); stopMeter();
+  if(!silent) await endTone();
+  resetCallUI(); renderMsgs(); renderAll();
+  try{ [S.plan, S.stock, S.callList] = await Promise.all([api('/api/plan/' + S.rid), api('/api/stock/' + S.rid), api('/api/call-list?limit=40')]); renderRetailers(); renderQuick(); renderStockSide(); }catch(e){}
+  const [t] = OUTCOME[S.st?.outcome] || [S.st?.outcome || '-'];
+  status('Call ended', 'Outcome: ' + t);
+  loadKpis();
+}
+function resetCallUI(){
+  clearInterval(S.timerInt); updateCallBtn();
+  ['#txt','#sendBtn','#muteBtn'].forEach(s => $(s).disabled = true); S.muted = false; $('#muteBtn').classList.remove('on'); $('#muteBtn').textContent = '🎙';
+  hideInterim(); hideThinking(); renderQuick();
+}
+function tick(){ const s = Math.floor((Date.now() - S.startedAt)/1000); $('#timer').textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function status(big, small){ $('#statusBig').textContent = big; $('#statusSmall').textContent = small || ''; }
+
+function afterAgentTurn(){
+  if(!S.st) return;
+  if(S.st.ended){ setTimeout(() => S.live && endCall(false), 400); return; }
+  status(S.muted ? 'Muted' : 'Your turn: speak or type', S.muted ? 'Unmute to talk' : `Listening in ${LANG_NAME[S.st.lang] || S.st.lang} (${engine()} recognition)`);
+}
+
+// ---------------------------------------------------------------- sending a turn
+async function send(text, confidence){
+  text = (text||'').trim(); if(!text || !S.call || !S.live) return;
+  if($('#lowconf').checked){ confidence = 0.4; $('#lowconf').checked = false; toast('Sent as unclear speech (40% confidence)'); }
+  stopSpeaking();
+  S.thinking = true; hideInterim(); addRetailerEcho(text, confidence); showThinking(); status('Thinking…', '');
+  let r;
+  try{ r = await api(`/api/calls/${S.call}/say`, {method:'POST', body: JSON.stringify({text, confidence: confidence ?? null})}); }
+  catch(e){ S.thinking = false; hideThinking(); status('Network problem', 'Please say that again'); toast('The server did not respond. Please repeat.', 'bad'); return; }
+  const prevLang = S.st && S.st.lang;
+  S.st = r.state; S.thinking = false; hideThinking(); renderMsgs(); renderAll(); refreshStock();
+  if(S.st.lang !== prevLang){ restartRec(); toast('Switched to ' + (LANG_NAME[S.st.lang] || S.st.lang)); }
+  if(r.agent_text) await speak(r.agent_text, S.st.lang);
+  afterAgentTurn();
+}
+const sendTyped = () => { const t = $('#txt').value; $('#txt').value = ''; send(t); };
+$('#sendBtn').onclick = sendTyped;
+$('#txt').onkeydown = e => { if(e.key === 'Enter' && !e.ctrlKey) sendTyped(); };
+
+// ---------------------------------------------------------------- listening (continuous, hands-free)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function locale(){
+  const o = $('#sttLang').value; if(o !== 'auto') return o;
+  return (meta.locales && S.st && meta.locales[S.st.lang]) || 'hi-IN';
+}
+$('#sttLang').onchange = () => restartRec();
+function startListening(){ if(engine() === 'server') stopRec(); else startRec(); }
+function switchToServer(reason){
+  if(!S.serverSttOk || S.forceServer) return;
+  S.forceServer = true; stopRec(); renderCheck();
+  status('Switched to server listening', reason); toast('Switched to server speech recognition');
+}
+function startRec(){
+  if(!S.live || S.muted || S.rec || engine() !== 'browser') return;
+  if(!SR){ status('Voice input needs Chrome or Edge', 'Type your reply instead'); return; }
+  const r = new SR();
+  r.lang = locale(); r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onresult = e => {
+    S.lastSrEvent = Date.now();
+    let interim = '';
+    for(let i = e.resultIndex; i < e.results.length; i++){
+      const res = e.results[i], tr = res[0].transcript.trim();
+      if(res.isFinal) onFinal(tr, res[0].confidence); else interim += tr + ' ';
+    }
+    onInterim(interim.trim());
+  };
+  r.onerror = e => {
+    if(!['no-speech', 'aborted', 'not-allowed'].includes(e.error) && S.serverSttOk){ switchToServer('Browser recognition failed (' + e.error + ')'); return; }
+    if(e.error === 'language-not-supported'){
+      const fb = {'or-IN':'hi-IN', 'as-IN':'bn-IN'}[r.lang] || 'en-IN';
+      status('Mic language not supported here', `Listening in ${fb} instead`); $('#sttLang').value = fb;
+    } else if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      status('Microphone blocked', 'Allow the mic in the address bar, or type below'); S.muted = true;
+    }
+  };
+  r.onend = () => { S.rec = null; if(S.live && !S.muted) setTimeout(startRec, 120); };
+  try{ r.start(); S.rec = r; S.recLang = r.lang; }catch(e){ S.rec = null; }
+}
+function stopRec(){ const r = S.rec; S.rec = null; if(r){ r.onend = null; try{ r.abort(); }catch(e){} } }
+function restartRec(){ stopRec(); setTimeout(startListening, 80); }
+
+const words = s => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+function isEcho(t){
+  // the mic hearing the agent's own voice: most words also appear in what the agent is saying
+  if(!S.agentText || (!S.speaking && Date.now() - S.spokeEnd > 1500)) return false;
+  const a = words(t); if(!a.length) return true;
+  const b = new Set(words(S.agentText));
+  return a.filter(w => b.has(w)).length / a.length >= 0.6;
+}
+function onInterim(t){
+  if(!t){ return; }
+  if(S.speaking){
+    if($('#barge').checked && words(t).length >= 2 && !isEcho(t)){ stopSpeaking(); status('Listening…', 'You interrupted. Go ahead'); }
+    else return;
+  }
+  if(S.thinking) return;
+  showInterim((S.finals.map(x => x.t).join(' ') + ' ' + t).trim());
+}
+function onFinal(t, conf){
+  if(!t || isEcho(t)) return;
+  if(S.speaking){ if(!$('#barge').checked) return; stopSpeaking(); }
+  S.finals.push({t, conf});
+  showInterim(S.finals.map(x => x.t).join(' '));
+  clearTimeout(S.endTimer);
+  S.endTimer = setTimeout(flushUtterance, 650);   // short pause = end of turn
+}
+async function flushUtterance(){
+  if(!S.finals.length) return;
+  if(S.thinking){ S.endTimer = setTimeout(flushUtterance, 300); return; }
+  const text = S.finals.map(x => x.t).join(' ');
+  const confs = S.finals.map(x => x.conf).filter(c => c > 0);
+  S.finals = [];
+  await send(text, confs.length ? Math.min(...confs) : null);
+}
+
+// ---------------------------------------------------------------- speaking (neural voice, sentence by sentence)
+function ensureAudio(){ if(!S.ctx){ S.ctx = new (window.AudioContext || window.webkitAudioContext)(); } if(S.ctx.state === 'suspended') S.ctx.resume(); }
+function splitSentences(text){
+  const parts = text.match(/[^.!?।॥]+[.!?।॥]*/g) || [text];
+  const out = [];
+  for(const p of parts.map(s => s.trim()).filter(Boolean)){
+    if(out.length && (out[out.length-1].length < 25 || p.length < 12)) out[out.length-1] += ' ' + p; else out.push(p);
+  }
+  return out;
+}
+async function speak(text, lang){
+  if(!text) return;
+  stopSpeaking();
+  const token = ++S.playToken;
+  S.agentText = text; S.speaking = true; markSpeaking(true);
+  status('Priya is speaking…', $('#barge').checked ? 'You can interrupt any time (or press Esc)' : '');
+  const sentences = splitSentences(text.replace(/\[.*?\]/g, ''));
+  try{
+    if(S.neural){
+      // request all sentences at once, play in order: the first one starts quickly
+      const fetchTts = s => fetch(`/api/tts?lang=${lang}&text=${encodeURIComponent(s)}`).then(r => {
+        if(!r.ok) return Promise.reject(r.status);
+        const v = r.headers.get('X-Voice'); if(v && v !== S.voiceName){ S.voiceName = v; setVoicePill(); }
+        return r.blob();
+      });
+      const jobs = sentences.map(fetchTts);
+      jobs.forEach(j => j.catch(() => {}));   // failures are handled in order below
+      for(let i = 0; i < jobs.length; i++){
+        let blob = null;
+        try{ blob = await jobs[i]; }
+        catch(e){ try{ blob = await fetchTts(sentences[i]); }catch(e2){ blob = null; } }   // one retry
+        if(token !== S.playToken) return;
+        if(blob){ S.neuralFails = 0; await playBlob(blob, token); }
+        else {
+          // only this sentence falls back; give up on the server voice after 3 failures in a row
+          if(++S.neuralFails >= 3){ S.neural = false; setVoicePill(); }
+          await browserSpeak(sentences[i], lang, token);
+          if(!S.neural){ await browserSpeak(sentences.slice(i + 1).join(' '), lang, token); break; }
+        }
+        if(token !== S.playToken) return;
+      }
+    } else {
+      await browserSpeak(text, lang, token);
+    }
+  } finally {
+    if(token === S.playToken){ S.speaking = false; S.spokeEnd = Date.now(); markSpeaking(false); }
+  }
+}
+function playBlob(blob, token){
+  return new Promise(res => {
+    const a = new Audio(URL.createObjectURL(blob)); S.curAudio = a;
+    a.onended = a.onerror = () => res(); a.play().catch(() => res());
+    const iv = setInterval(() => { if(token !== S.playToken){ clearInterval(iv); a.pause(); res(); } else if(a.ended){ clearInterval(iv); } }, 100);
+  });
+}
+function pickBrowserVoice(lang){
+  const loc = (meta.locales && meta.locales[lang]) || 'en-IN';
+  const vs = speechSynthesis.getVoices().filter(v => v.lang.replace('_','-').toLowerCase() === loc.toLowerCase());
+  const rank = v => (/natural|online|neural/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
+  return vs.sort((a,b) => rank(a) - rank(b))[0] || null;
+}
+// Browser voices for Indian languages often skip English (Latin-script) words such as brand names,
+// so mixed text is split into runs and each English run is read by an English voice.
+function scriptRuns(text, lang){
+  if(lang === 'en' || !/[A-Za-z]/.test(text)) return [{text, lang}];
+  const re = /[A-Za-z][\w'’&-]*(?:[\s,]+(?:[A-Za-z][\w'’&-]*|\d+(?=\s*[A-Za-z])))*/g;
+  const runs = []; let last = 0, m;
+  const push = (t, l) => { if(t.trim()) runs.push({text: t.trim(), lang: l}); };
+  while((m = re.exec(text))){ push(text.slice(last, m.index), lang); push(m[0], 'en'); last = m.index + m[0].length; }
+  push(text.slice(last), lang);
+  return runs;
+}
+async function browserSpeak(text, lang, token){
+  if(!text || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const spoken = text.replace(/₹\s?([\d,]+)/g, (m, n) => n.replace(/,/g,'') + ' ' + (RUPEE[lang] || 'rupees'));
+  for(const run of scriptRuns(spoken, lang)){
+    if(token !== S.playToken) return;
+    await browserSpeakOne(run.text, run.lang, token);
+  }
+}
+function browserSpeakOne(spoken, lang, token){
+  return new Promise(res => {
+    const u = new SpeechSynthesisUtterance(spoken);
+    const v = pickBrowserVoice(lang); if(v){ u.voice = v; u.lang = v.lang; } else { u.lang = (meta.locales || {})[lang] || 'en-IN';
+      status('No ' + (LANG_NAME[lang] || lang) + ' voice in this browser', 'Server voices are unreachable; see the audio check in settings'); }
+    let done = false; const fin = () => { if(!done){ done = true; clearInterval(iv); res(); } };
+    u.rate = 1.0; u.pitch = 1.05; u.onend = u.onerror = fin;
+    const t0 = Date.now();
+    speechSynthesis.speak(u);
+    const iv = setInterval(() => {
+      if(token !== S.playToken){ speechSynthesis.cancel(); fin(); }
+      else if(Date.now() - t0 > 1500 && !speechSynthesis.speaking && !speechSynthesis.pending){ fin(); }  // no voice available
+    }, 150);
+  });
+}
+// ---------------------------------------------------------------- server listening: voice-activity recorder
+function vadFrame(x, rate){
+  const ms = x.length / rate * 1000;
+  let sum = 0; for(let i = 0; i < x.length; i++) sum += x[i]*x[i];
+  const rms = Math.sqrt(sum / x.length);
+  const active = S.live && !S.muted && engine() === 'server';
+  if(!active){ V.recording = false; V.buf = []; V.pre = []; noise(rms); return; }
+  const startT = Math.max(0.012, V.noise * 3), endT = Math.max(0.008, V.noise * 2);
+  const keepPre = () => { V.pre.push(x); while(V.pre.length * ms > 450) V.pre.shift(); };
+  if(S.speaking || S.thinking){
+    if(S.speaking && $('#barge').checked && rms > startT * 1.8){ V.bargeMs += ms; if(V.bargeMs > 260){ stopSpeaking(); status('Listening…', 'You interrupted. Go ahead'); } }
+    else V.bargeMs = 0;
+    if(S.speaking || S.thinking){ keepPre(); return; }
+  }
+  if(!V.recording){
+    keepPre();
+    if(rms > startT){ V.voicedMs += ms; if(V.voicedMs >= 120){ V.recording = true; V.buf = V.pre.slice(); V.pre = []; V.silentMs = 0; V.speechMs = V.voicedMs; showInterim('🎙 …'); status('Listening…', 'Hearing you'); } }
+    else { V.voicedMs = 0; noise(rms); }
+    return;
+  }
+  V.buf.push(x);
+  if(rms > endT){ V.silentMs = 0; V.speechMs += ms; } else V.silentMs += ms;
+  if(V.silentMs >= 800 || V.buf.length * ms > 15000){
+    const chunks = V.buf; V.recording = false; V.buf = []; V.voicedMs = 0;
+    if(V.speechMs >= 300){ const sr = rate; V.queue = V.queue.then(() => submitAudio(chunks, sr)); } else hideInterim();
+  }
+}
+function noise(rms){ V.noise = Math.min(0.05, Math.max(0.002, V.noise * 0.97 + rms * 0.03)); }
+function encodeWav(chunks, rate){
+  const len = chunks.reduce((a, c) => a + c.length, 0), data = new Float32Array(len);
+  let o = 0; for(const c of chunks){ data.set(c, o); o += c.length; }
+  const target = 16000, ratio = rate / target, n = Math.floor(len / ratio);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (off, str) => { for(let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, target, true); v.setUint32(28, target * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  for(let i = 0; i < n; i++){
+    const a = Math.floor(i * ratio), b = Math.min(len - 1, Math.floor((i + 1) * ratio));
+    let acc = 0, k = 0; for(let j = a; j <= b; j++){ acc += data[j]; k++; }
+    const s = Math.max(-1, Math.min(1, acc / k)); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return new Blob([buf], {type: 'audio/wav'});
+}
+async function submitAudio(chunks, rate){
+  if(!S.live) return;
+  showInterim('🎙 (understanding…)');
+  let j;
+  try{
+    const r = await fetch(`/api/stt?lang=${encodeURIComponent(locale())}`, {method:'POST', headers:{'Content-Type':'audio/wav'}, body: encodeWav(chunks, rate)});
+    j = await r.json().catch(() => ({}));
+    if(!r.ok){ hideInterim(); status('Could not transcribe', (j.error || r.status) + ''); return; }
+  }catch(e){ hideInterim(); status('Could not reach the server', String(e).slice(0, 80)); return; }
+  if(!j.text){ hideInterim(); status('Listening…', "Didn't catch that, please say it again"); return; }
+  await send(j.text, j.confidence ?? null);
+}
+
+function stopSpeaking(){
+  S.playToken++;
+  if(S.curAudio){ try{ S.curAudio.pause(); }catch(e){} S.curAudio = null; }
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  if(S.speaking){ S.speaking = false; S.spokeEnd = Date.now(); markSpeaking(false); }
+}
+if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
+
+// ---------------------------------------------------------------- sounds + mic level meter
+function tone(freqs, ms, gain=0.05){
+  return new Promise(res => {
+    ensureAudio(); const t0 = S.ctx.currentTime; const g = S.ctx.createGain(); g.gain.value = gain; g.connect(S.ctx.destination);
+    const os = freqs.map(f => { const o = S.ctx.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + ms/1000); return o; });
+    os[0].onended = () => res();
+  });
+}
+async function ring(){ await tone([400,450], 400); await new Promise(r => setTimeout(r, 200)); await tone([400,450], 400); await new Promise(r => setTimeout(r, 350)); }
+async function endTone(){ for(let i=0;i<3;i++){ await tone([480], 140, 0.04); await new Promise(r => setTimeout(r, 90)); } }
+async function startMeter(){
+  try{
+    S.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    ensureAudio(); const src = S.ctx.createMediaStreamSource(S.stream); S.analyser = S.ctx.createAnalyser(); S.analyser.fftSize = 512; src.connect(S.analyser);
+    V.proc = S.ctx.createScriptProcessor(4096, 1, 1);
+    V.proc.onaudioprocess = e => { e.outputBuffer.getChannelData(0).fill(0); vadFrame(new Float32Array(e.inputBuffer.getChannelData(0)), S.ctx.sampleRate); };
+    src.connect(V.proc); V.proc.connect(S.ctx.destination);
+    const data = new Uint8Array(S.analyser.fftSize); const bars = [...document.querySelectorAll('#meter b')];
+    const loop = () => {
+      S.analyser.getByteTimeDomainData(data);
+      let sum = 0; for(const v of data){ const x = (v - 128) / 128; sum += x*x; }
+      const level = Math.min(1, Math.sqrt(sum / data.length) * 6);
+      $('#meter').classList.toggle('active', level > 0.12 && !S.muted);
+      // watchdog: you spoke, but browser recognition produced nothing -> switch to server listening
+      if(engine() === 'browser' && S.live && !S.muted && !S.speaking && !S.thinking){
+        const now = Date.now();
+        if(level > 0.18){ if(!S.voiceStart) S.voiceStart = now; }
+        else if(level < 0.08 && S.voiceStart){
+          const started = S.voiceStart; S.voiceStart = 0;
+          if(now - started > 700) setTimeout(() => { if(S.live && engine() === 'browser' && S.lastSrEvent < started) switchToServer('Your speech was not being picked up by the browser'); }, 3500);
+        }
+      }
+      bars.forEach((b, i) => b.style.height = (4 + Math.max(0, level * 24 - Math.abs(i - 2) * 5)) + 'px');
+      S.meterRaf = requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){ status('Microphone not available', 'Allow the mic, or type your replies'); toast('No microphone access: you can still type or use the test lines'); }
+}
+function stopMeter(){ cancelAnimationFrame(S.meterRaf); if(V.proc){ try{ V.proc.disconnect(); }catch(e){} V.proc = null; } V.recording = false; V.buf = []; if(S.stream){ S.stream.getTracks().forEach(t => t.stop()); S.stream = null; } document.querySelectorAll('#meter b').forEach(b => b.style.height = '4px'); $('#meter').classList.remove('active'); }
+
+// ---------------------------------------------------------------- transcript rendering
+function renderMsgs(){
+  if(!S.st) return;
+  $('#msgs').innerHTML = S.st.transcript.map((m, i) => `<div class="msg ${m.role}" data-i="${i}"><div class="who">${m.role === 'agent' ? 'Priya (AI agent)' : m.role === 'retailer' ? 'Retailer' + (m.confidence != null ? ` · heard with ${Math.round(m.confidence*100)}% confidence` : '') : 'System'}</div>${esc(m.text)}</div>`).join('');
+  S.interimEl = null; scrollDown();
+  const lp = $('#langPill'); lp.classList.remove('hidden'); lp.textContent = 'Speaking ' + (LANG_NAME[S.st.lang] || S.st.lang);
+}
+function scrollDown(){ $('#convScroll').scrollTop = 1e9; }
+function markSpeaking(on){ const els = document.querySelectorAll('.msg.agent'); const last = els[els.length-1]; if(last) last.classList.toggle('speaking', on); }
+function showInterim(t){
+  if(!S.interimEl){ S.interimEl = document.createElement('div'); S.interimEl.className = 'msg retailer interim'; $('#msgs').appendChild(S.interimEl); }
+  S.interimEl.innerHTML = `<div class="who">Retailer · speaking…</div>${esc(t)}`; scrollDown();
+}
+function hideInterim(){ if(S.interimEl){ S.interimEl.remove(); S.interimEl = null; } }
+function addRetailerEcho(t, c){ const d = document.createElement('div'); d.className = 'msg retailer'; d.innerHTML = `<div class="who">Retailer${c != null ? ` · heard with ${Math.round(c*100)}% confidence` : ''}</div>${esc(t)}`; $('#msgs').appendChild(d); scrollDown(); }
+function showThinking(){ const d = document.createElement('div'); d.id = 'thinking'; d.className = 'msg agent'; d.innerHTML = '<div class="who">Priya (AI agent)</div><span class="typing"><i></i><i></i><i></i></span>'; $('#msgs').appendChild(d); scrollDown(); }
+function hideThinking(){ const d = $('#thinking'); if(d) d.remove(); }
+
+// ---------------------------------------------------------------- right panel
+function setTab(t){ tab = t; $$('.tab').forEach(x => { const on = x.dataset.t === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); render(); }
+$$('.tab').forEach(t => t.onclick = () => setTab(t.dataset.t));
+// ---------------------------------------------------------------- left: live stock of their regular items + suggestions
+function renderStockSide(){ if(tab === 'brief') render(); }   // live stock is shown in the call brief
+async function refreshStock(){
+  if(!S.rid) return;
+  try{ S.stock = await api('/api/stock/' + S.rid); renderStockSide(); }catch(e){}
+}
+
+function renderAll(){ renderCallHead(); renderOrderBar(); renderBanner(); renderQuick(); render(); }
+const sdot = s => `<span class="sdot ${s === 0 ? 'out' : s <= 15 ? 'low' : 'ok'}"></span>`;
+
+async function render(){
+  const el = $('#right'), st = S.st;
+  if(tab === 'brief'){
+    const p = S.plan; if(!p){ el.innerHTML = '<div class="muted">Choose a retailer.</div>'; return; }
+    const due = p.due, stock = (S.stock && S.stock.items) || [];
+    const stockOf = sku => (stock.find(i => i.sku === sku) || {});
+    const inOrder = {}; ((st && st.order && st.order.lines) || []).forEach(l => inOrder[l.sku_id] = l.quantity_units);
+    let h = '';
+    if(!p.eligible) h += `<div class="note bad"><b>Do not call.</b> This retailer has opted out; the agent will not dial.</div>`;
+    h += `<div class="tiles">
+      <div class="tile ${due.is_due ? 'due' : ''}"><div class="v">${due.days_since_any_order}d</div><div class="l">since last order · cycle ${due.cycle_days}d${due.is_due ? ' · <b>due</b>' : ''}</div></div>
+      <div class="tile"><div class="v">${inr(p.expected_order_value)}</div><div class="l">expected today · usual ${inr(p.typical_order_value)}</div></div>
+      <div class="tile"><div class="v">${Math.round(p.priority)}</div><div class="l">call priority</div></div></div>`;
+    h += `<div class="kv" style="margin-top:12px">
+      <div>Best time</div><div>${esc(p.calling_window)}</div>
+      <div>Likes</div><div>${(p.preferred_brands || '').split(/[,;/]\s*/).filter(Boolean).map(b => `<span class="chip grey">${esc(b)}</span>`).join(' ') || '-'}</div>
+      <div>Segment</div><div>${esc(p.segment || '-')}${p.new_outlet ? ' · <span class="chip info">new outlet</span>' : ''}</div></div>`;
+    p.warnings.filter(w => !w.startsWith('Do-Not')).forEach(w => h += `<div class="note warn">${esc(w)}</div>`);
+
+    // pitch, substitutes, other recommendations, new-outlet brand picks and the cross-sell: one list, each product once
+    const list = [], seen = new Set();
+    const add = x => { if(x.sku && !seen.has(x.sku)){ seen.add(x.sku); list.push(x); } };
+    const pitchSkus = new Set((p.pitch || []).map(x => x.sku));
+    (p.pitch || []).forEach(r => add({...r, tag: 'Pitch first', cls: '', qty: r.last_qty ?? r.suggested_qty}));
+    (p.unavailable || []).filter(u => u.due && u.alternative).forEach(u =>
+      add({sku: u.alternative.sku, name: u.alternative.name, price: u.alternative.price, qty: u.alternative.qty, tag: 'Substitute', cls: 'sub', reason: `instead of ${u.name} (out of stock)`}));
+    (p.recommendations || []).forEach(r => add({...r, tag: 'Recommended', cls: 'rec', qty: r.suggested_qty}));
+    (p.brand_suggestions || []).forEach(b => (b.products || []).forEach(i => add({...i, tag: b.brand, cls: '', reason: i.reason})));
+    if(p.cross_sell){ const x = p.cross_sell; add({...x, tag: 'Cross-sell', cls: 'xs', reason: `${x.opportunity}${x.in_history ? ' · bought before' : ' · new to this shop'} · offered at most once`}); }
+    h += `<div class="sec">Products to pitch <span class="muted">${list.length} · stock live at ${esc((S.stock || {}).distributor_id || p.distributor_id)}</span></div>`;
+    if(!list.length) h += `<div class="muted small">No suggestions for this retailer.</div>`;
+    h += list.map(x => {
+      const sk = stockOf(x.sku), avail = sk.available ?? x.available, price = x.price ?? sk.price, last = x.last_qty ?? sk.last_qty;
+      return `<div class="prod ${pitchSkus.has(x.sku) ? 'first' : ''} ${avail === 0 ? 'out' : ''}">
+        <div class="pn"><span class="tag ${x.cls}">${esc(x.tag)}</span>${esc(x.name || x.sku)}</div>
+        <div class="qty">× <b>${x.qty ?? '-'}</b></div>
+        <div class="facts">
+          <span>${sdot(avail)}${avail === 0 ? '<b>out of stock</b>' : `${avail ?? '-'} in stock`}</span>
+          ${price != null ? `<span>${inr(price)} each</span>` : ''}
+          ${last != null ? `<span>last order ${last}</span>` : ''}
+          ${x.preferred_brand ? '<span>★ preferred brand</span>' : ''}
+          ${inOrder[x.sku] ? `<span class="inorder">✓ ${inOrder[x.sku]} in order</span>` : ''}
+        </div>
+        ${x.reason ? `<div class="why">${esc(x.reason)}</div>` : ''}
+      </div>`; }).join('');
+
+    if(stock.length){
+      const rows = [...stock].sort((a, b) => (b.last_qty != null) - (a.last_qty != null) || (b.last_qty || 0) - (a.last_qty || 0));
+      h += `<details><summary>All ${stock.length} products at ${esc(S.stock.distributor_id)} (their regular items first)</summary><table style="margin-top:8px"><tr><th>Product</th><th class="n">Price</th><th class="n">Stock</th><th class="n">Last</th><th class="n">Order</th></tr>` +
+        rows.map(i => `<tr class="${i.last_qty != null ? 'regular' : ''}"><td>${esc(i.name)}</td><td class="n">${inr(i.price)}</td><td class="n">${sdot(i.available)}${i.available}</td><td class="n">${i.last_qty ?? '<span class="muted">-</span>'}</td><td class="n">${inOrder[i.sku] ? `<span class="inorder">${inOrder[i.sku]}</span>` : '<span class="muted">-</span>'}</td></tr>`).join('') +
+        `</table><div class="small muted" style="margin-top:6px">● green available · ● amber low (≤15) · ● red out of stock. Bold rows are products this shop has bought before.</div></details>`;
+    }
+    el.innerHTML = h;
+  } else if(tab === 'order'){
+    if(!st){ el.innerHTML = '<div class="muted">The order appears here once the call starts.</div>'; return; }
+    const o = st.order;
+    const stage = o.status === 'confirmed' ? 4 : o.status === 'read_back' ? 3 : o.lines.length ? 2 : st.identity_verified ? 1 : 0;
+    const steps = ['Retailer verified', 'Taking order', 'Read back', 'Confirmed'];
+    let h = `<div class="stepper">${steps.map((s, i) => `<div class="${i < stage ? 'done' : i === stage ? 'cur' : ''}">${s}</div>`).join('')}</div>`;
+    if(!o.lines.length) h += `<div class="muted">No items yet. Items appear here as the retailer orders.</div>`;
+    else {
+      h += `<table><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Value</th></tr>` +
+        o.lines.map(l => `<tr><td>${esc(l.product_name)} ${esc(l.pack_size)}<div class="muted small">${l.sku_id}</div></td><td class="n">${l.quantity_units}</td><td class="n">${inr(l.unit_price_inr)}</td><td class="n">${inr(l.line_value_inr)}</td></tr>`).join('') + `</table>`;
+      h += `<div class="total"><span>${o.total_units} units</span><span>${inr(o.order_value_inr)}</span></div>`;
+      if(o.status === 'read_back') h += `<div class="note info">The agent has read the order back and is waiting for an explicit "yes".</div>`;
+    }
+    const ord = (st.records.orders || [])[0];
+    if(ord){
+      h += `<div class="note ok">✓ Order <b>${esc(ord.order_id)}</b> sent to distributor ${esc(ord.distributor_id)}. Stock has been reserved.</div>`;
+      h += `<details><summary>View the order record (JSON sent to the distributor system)</summary><pre>${esc(JSON.stringify({order_id:ord.order_id, retailer_id:ord.retailer_id, distributor_id:ord.distributor_id, lines: ord.lines.map(l=>({sku_id:l.sku_id, quantity_units:l.quantity_units, unit_price_inr:l.unit_price_inr, line_value_inr:l.line_value_inr})), order_value_inr: ord.order_value_inr, confirmation_status: ord.confirmation_status, confirmation_utterance: ord.confirmation_utterance, language: ord.language}, null, 2))}</pre></details>`;
+    }
+    const other = Object.entries(st.records).filter(([k, v]) => k !== 'orders' && v.length);
+    if(other.length){
+      h += `<div class="sec">Also recorded in this call</div>`;
+      other.forEach(([k, v]) => v.forEach(r => { const [lab, cls] = REC_LABEL[k] || [k, 'grey'];
+        h += `<div class="card"><span class="chip ${cls}">${lab}</span> <b>${esc(r.id)}</b><div class="why">${esc(r.reason || r.description || r.insight || r.statement || r.requested_time_text || '')}${r.callback_hour != null ? ` → ${esc(r.callback_date)} at ${r.callback_hour}:00` : ''}</div></div>`; }));
+    }
+    el.innerHTML = h;
+  } else if(tab === 'events'){
+    if(!st){ el.innerHTML = '<div class="muted">The agent\'s actions appear here during a call.</div>'; return; }
+    el.innerHTML = `<div class="note info">Every business action goes through these tools. Stock limits, prices, units and confirmation are enforced in code, so the agent cannot break them.</div>` + (st.events.map(e => {
+      const bad = e.result && e.result.ok === false;
+      const res = bad ? {error:e.result.error, message:e.result.message, available:e.result.available} : summarize(e.result);
+      return `<div class="ev ${bad ? 'err' : ''}"><div class="t">${bad ? '⚠ ' : ''}${esc(TOOL_LABEL[e.tool] || e.tool)}${bad ? ' (blocked)' : ''}</div><code>${esc(e.tool)}(${esc(JSON.stringify(e.args))}) → ${esc(JSON.stringify(res))}</code></div>`;
+    }).reverse().join('') || '<div class="muted">No actions yet.</div>');
+  } else if(tab === 'records'){
+    let r; try{ r = await api('/api/records'); }catch(e){ el.innerHTML = '<div class="muted">Could not load records.</div>'; return; }
+    const kinds = Object.entries(r).filter(([k]) => k !== 'calls');
+    el.innerHTML = `<div class="muted small">Everything the agent has written across all calls (newest first). Orders also go to <code>/api/oms/orders</code> and <code>outputs/orders_oms_feed.csv</code>.</div>` +
+      kinds.map(([k, v]) => { const [lab, cls] = REC_LABEL[k] || [k, 'grey'];
+        return `<div class="sec">${lab}s <span class="chip ${cls}">${v.length}</span></div>` + (v.length ? v.slice(-8).reverse().map(x => `<div class="card"><b>${esc(x.id || x.order_id)}</b> · ${esc(x.retailer_id)} <span class="muted small">${esc(retailerById(x.retailer_id).name || '')}</span><div class="why">${esc(x.order_value_inr != null ? inr(x.order_value_inr) + ' · ' + x.lines.length + ' item(s)' : (x.reason || x.description || x.insight || x.statement || ''))}</div></div>`).join('') : '<div class="muted small">None yet.</div>');
+      }).join('');
+  } else {
+    let s; try{ s = await api('/api/stats'); }catch(e){ el.innerHTML = '<div class="muted">Could not load stats.</div>'; return; }
+    const max = Math.max(1, ...Object.values(s.outcomes));
+    el.innerHTML = `<div class="stats">
+      <div class="stat"><div class="v">${s.calls}</div><div class="l">calls</div></div>
+      <div class="stat hl"><div class="v">${s.orders}</div><div class="l">orders</div></div>
+      <div class="stat hl"><div class="v">${Math.round(s.conversion*100)}%</div><div class="l">conversion</div></div>
+      <div class="stat"><div class="v">${inr(s.aov_inr)}</div><div class="l">avg order value</div></div>
+      <div class="stat"><div class="v">${s.lines_per_order}</div><div class="l">items / order</div></div>
+      <div class="stat"><div class="v">${inr(s.order_value_inr)}</div><div class="l">total value</div></div></div>
+      <div class="sec">Call outcomes</div>` + (Object.entries(s.outcomes).map(([k, v]) => `<div class="bar"><span class="lab">${esc((OUTCOME[k] || [k])[0])}</span><span class="track"><span class="fill" style="display:block;width:${v / max * 100}%"></span></span><b>${v}</b></div>`).join('') || '<div class="muted small">No calls yet.</div>');
+  }
+}
+function summarize(r){
+  if(!r) return r; const o = {...r};
+  if(o.line) o.line = `${o.line.sku_id} × ${o.line.quantity_units} = ${inr(o.line.line_value_inr)}`;
+  if(o.lines) o.lines = o.lines.map(l => `${l.sku_id}×${l.quantity_units}`).join(', ');
+  delete o.instruction; delete o.total_units;
+  if(o.cross_sell) o.cross_sell = `${o.cross_sell.name} × ${o.cross_sell.qty} (${o.cross_sell.opportunity})`;
+  ['order','history','recommendations','pitch','matches'].forEach(k => { if(o[k]) o[k] = Array.isArray(o[k]) ? `[${o[k].length}]` : (o[k].lines ? `${o[k].lines.length} lines, ${inr(o[k].order_value_inr)}` : '…'); });
+  delete o.ok; return o;
+}
+init();
+</script>
+</body>
+</html>

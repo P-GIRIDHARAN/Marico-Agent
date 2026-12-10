@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+data/marico.db
+outputs/*.jsonl
+outputs/*.csv
+outputs/orders/*.json
+# API keys: never commit any .env file (including copies); .env.example is the template
+.env
+.env*
+!.env.example
+*.key
+node_modules/

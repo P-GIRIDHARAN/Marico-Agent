@@ -1,0 +1,9 @@
+fastapi>=0.110
+uvicorn>=0.29
+openpyxl>=3.1
+pyyaml>=6.0
+edge-tts>=6.1      # natural neural voices (free, no key)
+gTTS>=2.5          # backup voices for Indian languages (free, no key)
+SpeechRecognition>=3.10   # server-side speech recognition, works in any browser (free, no key)
+openai>=1.40        # LLM agent mode via Gemini (free), Groq (free) and OpenAI-compatible servers
+# anthropic>=2.18   # only if you use ANTHROPIC_API_KEY (Claude)
